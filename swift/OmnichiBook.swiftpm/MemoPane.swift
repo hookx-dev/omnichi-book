@@ -125,7 +125,7 @@ struct MemoEditor: View {
     let memoID: String
     @State private var confirmDelete = false
     @State private var showText = false
-    @State private var focusToken = 0
+    @State private var showTools = false
     @AppStorage("fingerDraw") private var fingerDraw = false
 
     private let spacings: [Double] = [16, 20, 24, 28, 32, 40, 48, 60, 80]
@@ -138,8 +138,8 @@ struct MemoEditor: View {
                     .font(.system(size: 22, weight: .light))
 
                 // ペン（ツールパレットを出す）
-                Button { focusToken += 1 } label: { Image(systemName: "pencil.tip.crop.circle") }
-                    .help("ペンのツールを表示")
+                Button { showTools.toggle() } label: { Image(systemName: showTools ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle") }
+                    .help("ペンのツールを表示／しまう")
                 // 指でも描く
                 Button { fingerDraw.toggle() } label: {
                     Image(systemName: fingerDraw ? "hand.draw.fill" : "hand.draw")
@@ -210,7 +210,7 @@ struct MemoEditor: View {
                          paper: memo.wrappedValue.paper,
                          spacing: CGFloat(memo.wrappedValue.spacing),
                          fingerDraw: fingerDraw,
-                         focusToken: focusToken)
+                         showTools: showTools)
         }
         .onAppear { showText = !memo.wrappedValue.body.isEmpty }
         .confirmationDialog("このメモを削除しますか？", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -230,7 +230,7 @@ struct PencilCanvas: UIViewRepresentable {
     let paper: String
     let spacing: CGFloat
     let fingerDraw: Bool
-    let focusToken: Int
+    let showTools: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -252,12 +252,11 @@ struct PencilCanvas: UIViewRepresentable {
 
         context.coordinator.load(into: canvas, data: drawing, id: memoID)
 
+        // ツールパレットはペンボタンを押したときだけ出す
+        // （常に出していると、文字入力でキーボードが出なくなるため）
         let picker = PKToolPicker()
-        picker.setVisible(true, forFirstResponder: canvas)
         picker.addObserver(canvas)
         context.coordinator.picker = picker
-        context.coordinator.lastToken = focusToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { canvas.becomeFirstResponder() }
         return canvas
     }
 
@@ -268,9 +267,14 @@ struct PencilCanvas: UIViewRepresentable {
         let policy: PKCanvasViewDrawingPolicy = fingerDraw ? .anyInput : .pencilOnly
         if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
         co.applyPaper(paper, spacing)
-        if co.lastToken != focusToken {
-            co.lastToken = focusToken
-            canvas.becomeFirstResponder()
+        if co.toolsShown != showTools {
+            co.toolsShown = showTools
+            co.picker?.setVisible(showTools, forFirstResponder: canvas)
+            if showTools {
+                canvas.becomeFirstResponder()
+            } else {
+                canvas.resignFirstResponder()
+            }
         }
         co.fitContent(canvas)
     }
@@ -285,7 +289,7 @@ struct PencilCanvas: UIViewRepresentable {
         var picker: PKToolPicker?
         var paperView: UIView?
         var loadedID: String?
-        var lastToken = 0
+        var toolsShown = false
         private var paperKey = ""
         private var isLoading = false
 
@@ -358,7 +362,8 @@ struct PencilCanvas: UIViewRepresentable {
         }
 
         func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
-            if !canvasView.isFirstResponder { canvasView.becomeFirstResponder() }
+            // パレット表示中だけキャンバスを入力の主役にする（キーボードを奪わない）
+            if toolsShown && !canvasView.isFirstResponder { canvasView.becomeFirstResponder() }
         }
     }
 }
