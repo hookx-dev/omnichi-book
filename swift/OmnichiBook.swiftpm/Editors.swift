@@ -24,6 +24,24 @@ struct EventEditor: View {
                     ev.end = DateUtil.fromMin(DateUtil.toMin(ev.start) + dur)
                 })
     }
+    private var kindBinding: Binding<Int> {   // 0:時間指定 1:終日 2:連日
+        Binding(get: { ev.allDay ? (ev.endDate != nil ? 2 : 1) : 0 },
+                set: { k in
+                    switch k {
+                    case 0: ev.allDay = false; ev.endDate = nil
+                    case 1: ev.allDay = true; ev.endDate = nil
+                    default:
+                        ev.allDay = true
+                        if ev.endDate == nil, let d = DateUtil.date(ev.date) {
+                            ev.endDate = DateUtil.ymd(DateUtil.addDays(d, 1))
+                        }
+                    }
+                })
+    }
+    private var endDateBinding: Binding<Date> {
+        Binding(get: { DateUtil.date(ev.endDate) ?? DateUtil.addDays(DateUtil.date(ev.date) ?? Date(), 1) },
+                set: { ev.endDate = DateUtil.ymd($0) })
+    }
     private var endBinding: Binding<Date> {
         Binding(get: { DateUtil.timeDate(ev.end) },
                 set: { ev.end = DateUtil.timeString($0) })
@@ -41,8 +59,16 @@ struct EventEditor: View {
                 }
                 Section {
                     TextField("タイトル", text: $ev.title)
-                    DatePicker("日付", selection: dateBinding, displayedComponents: .date)
-                    Toggle("終日", isOn: $ev.allDay)
+                    Picker("種類", selection: kindBinding) {
+                        Text("時間指定").tag(0)
+                        Text("終日").tag(1)
+                        Text("連日").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    DatePicker(ev.endDate != nil ? "開始日" : "日付", selection: dateBinding, displayedComponents: .date)
+                    if ev.endDate != nil {
+                        DatePicker("終了日", selection: endDateBinding, in: (DateUtil.date(ev.date) ?? Date())..., displayedComponents: .date)
+                    }
                     if !ev.allDay {
                         DatePicker("開始", selection: startBinding, displayedComponents: .hourAndMinute)
                         DatePicker("終了", selection: endBinding, displayedComponents: .hourAndMinute)
@@ -96,11 +122,13 @@ struct EventEditor: View {
     private func save() {
         var e = ev
         e.title = e.title.trimmingCharacters(in: .whitespaces)
+        if let end = e.endDate, end <= e.date { e.endDate = nil }
         if DateUtil.toMin(e.end) <= DateUtil.toMin(e.start) {
             e.end = DateUtil.fromMin(DateUtil.toMin(e.start) + 30)
         }
         if asTask {
             var t = TaskItem(title: e.title, list: taskList, due: e.date)
+            e.endDate = nil
             t.note = e.note
             if !e.allDay {
                 t.start = e.start

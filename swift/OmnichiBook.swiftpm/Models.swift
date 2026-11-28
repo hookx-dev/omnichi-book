@@ -165,10 +165,14 @@ struct EventItem: Identifiable, Codable, Hashable {
     var start: String = "09:00"
     var end: String = "10:00"
     var allDay: Bool = false
+    var endDate: String? = nil   // 連日のときの最終日
     var color: String = eventColors[0]
     var note: String = ""
 
-    enum CodingKeys: String, CodingKey { case id, title, date, start, end, allDay, color, note }
+    var lastDate: String { endDate ?? date }
+    func covers(_ day: String) -> Bool { date <= day && day <= lastDate }
+
+    enum CodingKeys: String, CodingKey { case id, title, date, start, end, allDay, endDate, color, note }
 
     init(date: String = DateUtil.today(), start: String = "09:00", allDay: Bool = false) {
         self.date = date
@@ -186,6 +190,8 @@ struct EventItem: Identifiable, Codable, Hashable {
         start = s ?? "09:00"
         end = c.text(.end) ?? DateUtil.fromMin(DateUtil.toMin(start) + 60)
         allDay = c.value(.allDay, false) || s == nil
+        if let e = c.text(.endDate), e > date { endDate = e }
+        if endDate != nil { allDay = true }
         color = c.text(.color) ?? eventColors[0]
         note = c.value(.note, "")
     }
@@ -403,7 +409,16 @@ final class Store: ObservableObject {
             data.tasks[i] = t
         } else if parts[0] == "event", let i = data.events.firstIndex(where: { $0.id == parts[1] }) {
             var e = data.events[i]
+            let span: Int = {
+                guard let a = DateUtil.date(e.date), let b = DateUtil.date(e.endDate) else { return 0 }
+                return DateUtil.cal.dateComponents([.day], from: a, to: b).day ?? 0
+            }()
             e.date = date
+            if span > 0, minute == nil, let d = DateUtil.date(date) {
+                e.endDate = DateUtil.ymd(DateUtil.addDays(d, span))
+            } else {
+                e.endDate = nil
+            }
             if let s = snapped {
                 let dur = e.allDay ? 60 : max(DateUtil.toMin(e.end) - DateUtil.toMin(e.start), 15)
                 e.allDay = false
@@ -437,14 +452,19 @@ final class Store: ObservableObject {
     }
 
     func allDayItems(on date: String) -> [CalItem] {
-        var items: [CalItem] = data.events
-            .filter { $0.date == date && $0.allDay }
-            .map { CalItem(id: "event:" + $0.id, title: $0.title, start: "00:00", end: "00:00",
-                           color: Color(hex: $0.color), done: false, isTask: false) }
-        items += data.tasks
-            .filter { $0.due == date && !$0.isScheduled }
-            .map { CalItem(id: "task:" + $0.id, title: $0.title, start: "00:00", end: "00:00",
-                           color: .green, done: $0.done, isTask: true) }
+        var items: [CalItem] = []
+        for e in data.events where e.allDay && e.covers(date) {
+            var title = e.title
+            if let last = e.endDate, let ld = DateUtil.date(last) {
+                title = e.date == date ? "\(e.title)（〜\(DateUtil.md(ld))）" : "⋯ \(e.title)"
+            }
+            items.append(CalItem(id: "event:" + e.id, title: title, start: "00:00", end: "00:00",
+                                 color: Color(hex: e.color), done: false, isTask: false))
+        }
+        for t in data.tasks where t.due == date && !t.isScheduled {
+            items.append(CalItem(id: "task:" + t.id, title: t.title, start: "00:00", end: "00:00",
+                                 color: .green, done: t.done, isTask: true))
+        }
         return items
     }
 
