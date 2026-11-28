@@ -2,356 +2,632 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Omnichi Book</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Omnichi Book">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#f4f5f9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{
-  --bg:#f6f7fb;--panel:#fff;--side:#eef0f7;--text:#1f2333;--sub:#6b7087;--line:#e2e5ee;
-  --accent:#4f46e5;--accent-soft:#e0e7ff;--high:#e5484d;--mid:#f5a524;--low:#3e9bff;--done:#a0a4b8;
+  --bg:#f4f5f9;--pane:#fbfbfd;--card:#fff;--text:#1d1f2b;--sub:#8a8fa3;--line:#e6e8ef;--line2:#f0f1f5;
+  --accent:#4f46e5;--accent-soft:#eceafd;--red:#e5484d;--green:#34a853;--green-soft:#e3f4e8;--seg:#eceef3;
+  --shadow:0 1px 2px rgba(20,20,40,.06),0 4px 14px rgba(20,20,40,.05);
 }
 @media (prefers-color-scheme: dark){
-  :root{--bg:#14151b;--panel:#1d1f27;--side:#191a21;--text:#e8e9f0;--sub:#9a9eb3;--line:#2c2f3b;
-  --accent:#818cf8;--accent-soft:#2b2d55;--done:#5f6377;}
+  :root{--bg:#121318;--pane:#17181e;--card:#1f2028;--text:#e9eaf0;--sub:#8d91a5;--line:#2a2c36;--line2:#22232b;
+  --accent:#8b85ff;--accent-soft:#2a2850;--green:#4cc36b;--green-soft:#1f3527;--seg:#24252e;--shadow:none}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;font-size:16px}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);overflow:hidden;overscroll-behavior:none;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;font-size:15px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
-.app{display:flex;height:100%;padding-top:env(safe-area-inset-top)}
-nav.side{width:220px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px;gap:4px}
-.brand{font-weight:700;font-size:20px;padding:4px 10px 14px}
-.navbtn{display:flex;align-items:center;gap:10px;border:0;background:none;padding:11px 12px;border-radius:10px;text-align:left;font-size:16px}
-.navbtn.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
-.navbtn .cnt{margin-left:auto;font-size:13px;color:var(--sub)}
-.side .sep{height:1px;background:var(--line);margin:10px 4px}
-.side .lists{display:flex;flex-direction:column;gap:2px}
-main{flex:1;min-width:0;display:flex;flex-direction:column}
-header.top{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
-header.top h1{font-size:22px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.search{width:240px;max-width:40vw;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.btn{border:0;background:var(--accent);color:#fff;padding:9px 14px;border-radius:10px;font-weight:600;white-space:nowrap}
-.btn.ghost{background:var(--accent-soft);color:var(--accent)}
-.btn.danger{background:var(--high)}
-.content{flex:1;overflow:auto;padding:16px 20px 90px;-webkit-overflow-scrolling:touch}
-.section-title{font-size:14px;color:var(--sub);font-weight:600;margin:18px 4px 8px}
-.quick{display:flex;gap:8px;margin-bottom:6px}
-.quick input{flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
-.item{display:flex;align-items:flex-start;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
-.check{width:24px;height:24px;border-radius:50%;border:2px solid var(--sub);flex:none;background:none;padding:0;margin-top:1px;display:grid;place-items:center}
-.check.p1{border-color:var(--high)}.check.p2{border-color:var(--mid)}.check.p3{border-color:var(--low)}
-.check.on{background:var(--done);border-color:var(--done)}
-.check.on::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.item .body{flex:1;min-width:0}
-.item .t{word-break:break-word}
-.item.done .t{text-decoration:line-through;color:var(--done)}
-.meta{font-size:13px;color:var(--sub);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
-.meta .over{color:var(--high);font-weight:600}
-.tag{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px}
-.empty{color:var(--sub);text-align:center;padding:30px 0}
+button{cursor:pointer;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;display:grid;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.pane{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--pane);overflow:hidden}
+.divider{width:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:col-resize;position:relative}
+.divider::before{content:"";width:4px;height:44px;border-radius:2px;background:var(--line)}
+.divider button{position:absolute;top:10px;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:13px;padding:0;color:var(--sub)}
+@media (max-width:699px){#app{grid-template-columns:1fr!important}.divider,#paneR{display:none}}
+
+/* pane head */
+.phead{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;flex:none;flex-wrap:wrap;row-gap:6px}
+.seg{display:inline-flex;background:var(--seg);border-radius:999px;padding:3px;flex:none}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:999px;font-size:13px;color:var(--sub)}
+.seg button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:var(--shadow)}
+.seg.small button{padding:4px 10px;font-size:12px}
+.icon{border:0;background:var(--seg);width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px;padding:0;color:var(--text);flex:none}
+.icon.plain{background:none}
+.icon.on{background:var(--accent);color:#fff}
+.sp{flex:1}
+.btn{border:0;background:var(--accent);color:#fff;padding:9px 16px;border-radius:10px;font-weight:600}
+.btn.ghost{background:var(--seg);color:var(--text)}
+.btn.danger{background:var(--red)}
+.sub{color:var(--sub)}
+
 /* calendar */
-.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.cal-head .ttl{font-size:20px;font-weight:700;flex:1}
-.seg{display:inline-flex;background:var(--side);border-radius:10px;padding:3px}
-.seg button{border:0;background:none;padding:6px 12px;border-radius:8px}
-.seg button.on{background:var(--panel);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.dow{font-size:13px;color:var(--sub);text-align:center;padding:4px 0}
-.dow.sun{color:var(--high)}.dow.sat{color:var(--low)}
-.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:86px;padding:5px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}
-.week .day{min-height:220px}
-.day.other{opacity:.4}
-.day.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
-.day .n{font-size:14px;font-weight:600;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
-.day.today .n{background:var(--accent);color:#fff}
-.day .ev{font-size:11px;border-radius:4px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--accent-soft);color:var(--accent)}
-.day .ev.d{opacity:.5;text-decoration:line-through}
-.day .ev.m{background:#fef3c7;color:#92400e}
-.day .more{font-size:11px;color:var(--sub)}
-.split{display:grid;grid-template-columns:1fr 340px;gap:18px}
+.cal-title{display:flex;align-items:flex-end;gap:10px;padding:2px 18px 8px;flex:none}
+.cal-title .big{font-size:44px;font-weight:200;line-height:.9;letter-spacing:-1px}
+.cal-title .small{font-size:12px;color:var(--sub);line-height:1.4;padding-bottom:2px}
+.cal-title .small b{color:var(--red);font-weight:600;letter-spacing:.5px}
+.navgrp{display:inline-flex;align-items:center;background:var(--seg);border-radius:999px;padding:2px}
+.navgrp button{border:0;background:none;padding:5px 10px;border-radius:999px;font-size:13px}
+.wk{flex:1;min-height:0;display:flex;flex-direction:column}
+.wk-head{display:grid;grid-template-columns:46px repeat(7,1fr);flex:none;border-bottom:1px solid var(--line)}
+.wk-head .dh{text-align:center;padding:2px 0 6px}
+.wk-head .dh .d1{font-size:11px;color:var(--sub)}
+.wk-head .dh .d2{font-size:20px;font-weight:300;width:34px;height:34px;margin:0 auto;display:grid;place-items:center;border-radius:50%}
+.wk-head .dh.sun .d2{color:var(--red)}
+.wk-head .dh.today .d2{background:var(--red);color:#fff;font-weight:500}
+.wk-allday{display:grid;grid-template-columns:46px repeat(7,1fr);flex:none;border-bottom:1px solid var(--line);min-height:26px}
+.wk-allday .lbl{font-size:10px;color:var(--sub);padding:6px 4px;text-align:right}
+.wk-allday .ad{border-left:1px solid var(--line2);padding:2px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.chip{font-size:11px;border-radius:5px;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--accent-soft);color:var(--accent);border:0;text-align:left}
+.chip.task{background:var(--green-soft);color:var(--green)}
+.chip.done{opacity:.5;text-decoration:line-through}
+.wk-body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative}
+.wk-inner{display:grid;grid-template-columns:46px repeat(7,1fr);position:relative}
+.gutter{position:relative}
+.gutter span{position:absolute;right:6px;font-size:10px;color:var(--sub);transform:translateY(-50%)}
+.daycol{position:relative;border-left:1px solid var(--line2);
+  background-image:linear-gradient(var(--line2) 1px,transparent 1px);background-size:100% var(--hour)}
+.daycol.today{background-color:rgba(229,72,77,.035)}
+.blk{position:absolute;border-radius:6px;padding:3px 5px;font-size:11px;line-height:1.3;overflow:hidden;touch-action:none;
+  background:color-mix(in srgb,var(--c) 16%,var(--card));border-left:3px solid var(--c);color:var(--text);box-shadow:var(--shadow);cursor:grab}
+.blk .bt{font-weight:600;word-break:break-all}
+.blk .bm{color:var(--sub);font-size:10px}
+.blk.task{--c:var(--green)}
+.blk.done{opacity:.55}.blk.done .bt{text-decoration:line-through}
+.blk .rs{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize}
+.blk .rs::after{content:"";position:absolute;left:50%;bottom:3px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:var(--c);opacity:.6}
+.blk.dragging{opacity:.85;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.blk.flash{animation:flash 1.2s ease 2}
+@keyframes flash{50%{box-shadow:0 0 0 3px var(--accent)}}
+.nowline{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:3;pointer-events:none}
+.nowline::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.droppv{position:absolute;left:2px;right:2px;border-radius:6px;background:var(--green-soft);border:2px dashed var(--green);pointer-events:none;z-index:4;font-size:11px;padding:2px 4px;color:var(--green);font-weight:600}
+.mo{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 10px 10px}
+.mo-grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;gap:3px;min-height:0}
+.mo .dow{font-size:11px;color:var(--sub);text-align:center;padding:4px 0}
+.mcell{background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:2px;overflow:hidden;text-align:left;min-height:0}
+.mcell .n{font-size:12px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;flex:none}
+.mcell.other{opacity:.4}.mcell.today .n{background:var(--red);color:#fff}
+.mcell .more{font-size:10px;color:var(--sub)}
+.drophi{outline:2px dashed var(--green);outline-offset:-2px}
+
+/* tasks */
+.tk-title{padding:0 18px 6px;flex:none;display:flex;align-items:flex-end;gap:8px}
+.tk-title .lbl{font-size:10px;letter-spacing:2px;color:var(--sub)}
+.tk-title h2{margin:0;font-size:24px;font-weight:300}
+.tk-filter{padding:0 16px 8px;flex:none;display:flex;gap:8px;align-items:center}
+.tk-search{flex:1;min-width:0;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.tk-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 12px 20px}
+.sec{margin-top:10px;border-radius:12px;padding:4px 0}
+.sec-h{display:flex;align-items:center;padding:8px 8px 6px;font-weight:600;font-size:14px;border-bottom:1px solid var(--line2)}
+.sec-h .cnt{color:var(--sub);font-weight:400;margin-left:6px;font-size:12px}
+.trow{display:flex;align-items:flex-start;gap:8px;padding:9px 6px 9px 0;border-bottom:1px solid var(--line2)}
+.grip{width:22px;flex:none;align-self:stretch;display:grid;place-items:center;color:var(--sub);opacity:.55;touch-action:none;cursor:grab;font-size:13px;letter-spacing:-2px}
+.check{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--sub);flex:none;background:none;padding:0;display:grid;place-items:center;margin-top:1px}
+.check.p1{border-color:var(--red)}.check.p2{border-color:#f5a524}.check.p3{border-color:#3e9bff}
+.check.on{background:var(--sub);border-color:var(--sub)}
+.check.on::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.trow .tb{flex:1;min-width:0;cursor:pointer}
+.trow .tt{word-break:break-word}
+.trow.done .tt{text-decoration:line-through;color:var(--sub)}
+.trow .tm{font-size:11px;color:var(--sub);margin-top:2px}
+.trow .tm .over{color:var(--red)}
+.jump{border:0;background:none;color:var(--accent);font-size:16px;padding:0 4px;flex:none}
+.addrow{display:flex;align-items:center;gap:6px;padding:9px 6px 9px 30px;color:var(--sub);font-size:13px;cursor:pointer}
+.addrow input{flex:1;border:0;background:none;outline:none;color:var(--text);font-size:15px}
+.hint{font-size:11px;color:var(--sub);padding:8px 30px}
+.tk-foot{display:flex;align-items:center;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line2);flex:none;font-size:12px}
+.tk-foot button.link{border:0;background:none;color:var(--sub);font-size:12px}
+.ghost-drag{position:fixed;z-index:50;pointer-events:none;background:var(--card);border-radius:10px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:13px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--green)}
+
 /* memo */
-.memo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-.memo{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;min-height:120px;display:flex;flex-direction:column;gap:6px}
-.memo .mt{font-weight:700}
-.memo .mb{font-size:14px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.mm-bar{display:flex;align-items:center;gap:6px;padding:0 14px 8px;flex:none;flex-wrap:wrap}
+.mm-title{flex:1;min-width:120px;border:0;background:none;font-size:22px;font-weight:300;outline:none;padding:2px 4px}
+.mm-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 30px}
+.mm-text{width:100%;border:0;background:none;outline:none;resize:none;min-height:80px;line-height:1.6;font-size:15px;padding:6px 4px;overflow:hidden}
+.ink-wrap{position:relative;border-top:1px dashed var(--line);margin-top:6px}
+.ink-wrap canvas{display:block;width:100%;touch-action:pan-y;
+  background-image:linear-gradient(var(--line2) 1px,transparent 1px);background-size:100% 32px}
+.tools{display:flex;gap:4px;align-items:center;background:var(--seg);border-radius:999px;padding:3px}
+.tools button{border:0;background:none;width:30px;height:30px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:14px}
+.tools button.on{background:var(--card);box-shadow:var(--shadow)}
+.dot{width:14px;height:14px;border-radius:50%;display:block}
+.mm-list{flex:1;overflow-y:auto;padding:0 12px 20px}
+.mm-item{display:block;width:100%;text-align:left;border:0;background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:var(--shadow)}
+.mm-item.cur{outline:2px solid var(--accent)}
+.mm-item .t{font-weight:600}
+.mm-item .s{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.empty{color:var(--sub);text-align:center;padding:30px 10px;font-size:14px}
+
 /* sheet */
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 .overlay.show{display:flex}
-.sheet{background:var(--panel);border-radius:16px;width:560px;max-width:100%;max-height:90vh;overflow:auto;padding:18px}
-.sheet h2{margin:0 0 12px;font-size:18px}
-.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
-.field label{font-size:13px;color:var(--sub)}
-.field input,.field select,.field textarea{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
-.field textarea{min-height:110px;resize:vertical}
-.row{display:flex;gap:10px}.row>*{flex:1}
-.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.sheet{background:var(--card);border-radius:16px;width:520px;max-width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.sheet h3{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:11px}
+.field label{font-size:12px;color:var(--sub)}
+.field input,.field select,.field textarea{padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%;min-width:0}
+.field textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
 .actions .left{margin-right:auto}
-.fab{display:none}
-/* bottom tab for narrow */
-@media (max-width:760px){
-  nav.side{position:fixed;bottom:0;left:0;right:0;width:auto;height:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);z-index:5;justify-content:space-around}
-  .brand,.side .sep,.side .lists,.navbtn .cnt{display:none}
-  .navbtn{flex-direction:column;gap:2px;font-size:12px;padding:6px 8px}
-  .split{grid-template-columns:1fr}
-  .content{padding:12px 12px 110px}
-  header.top{padding:12px}
-  .search{width:140px}
-  .day{min-height:64px}
-}
+.colors{display:flex;gap:8px}
+.colors button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0}
+.colors button.on{border-color:var(--text)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:11px}
+.set-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line2)}
+.set-item .sp{flex:1}
 </style>
 </head>
 <body>
-<div class="app">
-  <nav class="side" id="side"></nav>
-  <main>
-    <header class="top">
-      <h1 id="title">今日</h1>
-      <input class="search" id="search" type="search" placeholder="検索">
-      <button class="btn" id="addBtn">＋ 追加</button>
-    </header>
-    <div class="content" id="content"></div>
-  </main>
+<div id="app">
+  <section class="pane" id="paneL"></section>
+  <div class="divider" id="divider"><button id="swap" title="左右を入れ替え">⇄</button></div>
+  <section class="pane" id="paneR"></section>
 </div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
-<input type="file" id="fileIn" accept="application/json" hidden>
+<input type="file" id="fileIn" accept="application/json,.json" hidden>
 
 <script>
 "use strict";
-// ---------- storage ----------
-const KEY="mytecho-v1";
-const defaultData={tasks:[],memos:[],lists:["仕事","個人","買い物"]};
-let db;
-try{db=JSON.parse(localStorage.getItem(KEY))||structuredClone(defaultData)}catch(e){db=structuredClone(defaultData)}
-db.tasks??=[];db.memos??=[];db.lists??=[...defaultData.lists];
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("保存に失敗しました: "+e.message)}}
-if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
+/* ================= storage ================= */
+const KEY="omnichi-v2", UIKEY="omnichi-ui";
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function loadJSON(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+let db=loadJSON(KEY);
+if(!db){ // 旧バージョン（マイ手帳）からの引き継ぎ
+  const old=loadJSON("mytecho-v1");
+  db={tasks:[],events:[],memos:[],lists:["仕事","個人","買い物"]};
+  if(old){
+    db.lists=old.lists||db.lists;
+    db.tasks=(old.tasks||[]).map(t=>{const x={...t};if(t.time){x.start=t.time;x.end=addMin(t.time,60)}delete x.time;return x});
+    db.memos=(old.memos||[]).map(m=>({...m,ink:[]}));
+  }
+}
+db.tasks??=[];db.events??=[];db.memos??=[];db.lists??=[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("保存できませんでした（容量不足の可能性）: "+e.message)}}
+let ui=Object.assign({panes:[{view:"calendar"},{view:"tasks"}],ratio:.62,calMode:"week",cursor:null,taskFilter:"all",showDone:false,penOnly:true,penColor:"#1d1f2b",penSize:2.4},loadJSON(UIKEY)||{});
+function saveUI(){try{localStorage.setItem(UIKEY,JSON.stringify(ui))}catch(e){}}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
-// ---------- date helpers ----------
-const pad=n=>String(n).padStart(2,"0");
+/* ================= date/time helpers ================= */
+function pad(n){return String(n).padStart(2,"0")}
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const today=()=>ymd(new Date());
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+function toMin(t){const[h,m]=t.split(":").map(Number);return h*60+m}
+function fromMin(m){m=Math.max(0,Math.min(1439,Math.round(m)));return pad(Math.floor(m/60))+":"+pad(m%60)}
+function addMin(t,n){return fromMin(Math.min(toMin(t)+n,1439))}
 const DOW="日月火水木金土";
-function fmtDate(s){if(!s)return"";const t=today();
-  if(s===t)return"今日";if(s===addDays(t,1))return"明日";if(s===addDays(t,-1))return"昨日";
-  const d=parse(s);const y=d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+"/":"";
-  return `${y}${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`}
+const MONTHS=["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+function weekStart(s){const d=parse(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)} // 月曜始まり
+function md(s){const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}`}
+function fmtDate(s){if(!s)return"";const t=today();if(s===t)return"今日";if(s===addDays(t,1))return"明日";if(s===addDays(t,-1))return"昨日";
+  const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})`}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ui.cursor=ui.cursor||today();
+const HOUR=52; // 1時間の高さ(px)
+const COLORS=["#4f7cff","#34a853","#ff9f0a","#e5484d","#af52de","#8e8e93"];
+const isSched=t=>t.due&&t.start&&t.end;
 
-// ---------- state ----------
-const st={view:"today",list:null,calMode:"month",calCursor:today(),selDay:today(),q:"",showDone:false};
+/* ================= layout ================= */
 const $=id=>document.getElementById(id);
+const paneEls=[$("paneL"),$("paneR")];
+function applyLayout(){$("app").style.gridTemplateColumns=`${ui.ratio}fr 14px ${1-ui.ratio}fr`}
+const narrow=()=>innerWidth<700;
 
-// ---------- sidebar ----------
-const NAV=[["today","☀️","今日"],["calendar","📅","カレンダー"],["tasks","✅","タスク"],["memos","📝","メモ"],["settings","⚙️","設定"]];
-function renderSide(){
-  const t=today();
-  const cnt={today:db.tasks.filter(x=>!x.done&&x.due&&x.due<=t).length,tasks:db.tasks.filter(x=>!x.done).length,memos:db.memos.length};
-  let h=`<div class="brand">📒 Omnichi Book</div>`;
-  for(const[k,i,l]of NAV){h+=`<button class="navbtn ${st.view===k&&!st.list?"active":""}" data-nav="${k}"><span>${i}</span><span>${l}</span>${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:""}</button>`}
-  h+=`<div class="sep"></div><div class="lists">`;
-  for(const l of db.lists){const c=db.tasks.filter(x=>!x.done&&x.list===l).length;
-    h+=`<button class="navbtn ${st.list===l?"active":""}" data-list="${esc(l)}"><span>📁</span><span>${esc(l)}</span>${c?`<span class="cnt">${c}</span>`:""}</button>`}
-  h+=`</div>`;
-  $("side").innerHTML=h;
+(function divider(){
+  const dv=$("divider");let drag=false;
+  dv.addEventListener("pointerdown",e=>{if(e.target.id==="swap")return;drag=true;dv.setPointerCapture(e.pointerId)});
+  dv.addEventListener("pointermove",e=>{if(!drag)return;const r=$("app").getBoundingClientRect();ui.ratio=Math.min(.78,Math.max(.25,(e.clientX-r.left)/r.width));applyLayout()});
+  const end=()=>{if(drag){drag=false;saveUI();renderAll(true)}};
+  dv.addEventListener("pointerup",end);dv.addEventListener("pointercancel",end);
+  $("swap").onclick=()=>{ui.panes.reverse();ui.ratio=1-ui.ratio;applyLayout();saveUI();renderAll(true)};
+})();
+
+/* ================= rendering ================= */
+const keepScroll={};
+function renderAll(all){
+  paneEls.forEach((el,i)=>{if(all||ui.panes[i].view!=="memo")renderPane(i)});
 }
-$("side").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.nav){st.view=b.dataset.nav;st.list=null}
-  else if(b.dataset.list!=null){st.view="tasks";st.list=b.dataset.list}
-  st.q="";$("search").value="";render()});
+function segHTML(i){const v=ui.panes[i].view;
+  return `<div class="seg" data-pane="${i}">${[["calendar","カレンダー"],["tasks","タスク"],["memo","メモ"]].map(([k,l])=>`<button class="${v===k?"on":""}" data-view="${k}">${l}</button>`).join("")}</div>`}
+function renderPane(i){
+  const el=paneEls[i];
+  el.querySelectorAll("[data-keep]").forEach(s=>keepScroll[i+":"+s.dataset.keep]=s.scrollTop);
+  el.onclick=null;
+  const v=ui.panes[i].view;
+  if(v==="calendar")renderCalendar(el,i);else if(v==="tasks")renderTasks(el,i);else renderMemo(el,i);
+  el.querySelectorAll("[data-keep]").forEach(s=>{const k=i+":"+s.dataset.keep;if(keepScroll[k]!=null)s.scrollTop=keepScroll[k]});
+  el.querySelector(".seg[data-pane]").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;ui.panes[i].view=b.dataset.view;saveUI();renderPane(i)});
+}
 
-// ---------- task item ----------
-function taskHTML(x){
-  const t=today();const over=!x.done&&x.due&&x.due<t;
-  const meta=[];
-  if(x.due)meta.push(`<span class="${over?"over":""}">📅 ${fmtDate(x.due)}${x.time?" "+x.time:""}</span>`);
-  if(x.list)meta.push(`<span class="tag">${esc(x.list)}</span>`);
-  if(x.note)meta.push(`<span>📝</span>`);
-  return `<div class="item ${x.done?"done":""}" data-task="${x.id}">
+/* ---------- calendar ---------- */
+function itemsOn(date){
+  const ev=db.events.filter(e=>e.date===date).map(e=>({kind:"event",o:e,allDay:!!e.allDay||!e.start,start:e.start,end:e.end,title:e.title,color:e.color||COLORS[0]}));
+  const tk=db.tasks.filter(t=>t.due===date).map(t=>({kind:"task",o:t,allDay:!isSched(t),start:t.start,end:t.end,title:t.title,color:"var(--green)"}));
+  return [...ev,...tk];
+}
+function layoutCols(items){ // 重なる予定を横に並べる
+  items.sort((a,b)=>toMin(a.start)-toMin(b.start)||toMin(b.end)-toMin(a.end));
+  let group=[],gEnd=-1;const groups=[];
+  for(const it of items){const s=toMin(it.start),e=Math.max(toMin(it.end),s+15);
+    if(s>=gEnd&&group.length){groups.push(group);group=[]}
+    group.push(it);gEnd=Math.max(gEnd,e)}
+  if(group.length)groups.push(group);
+  for(const g of groups){const cols=[];
+    for(const it of g){const s=toMin(it.start);let c=cols.findIndex(end=>end<=s);if(c<0){c=cols.length;cols.push(0)}cols[c]=Math.max(toMin(it.end),s+15);it.col=c}
+    g.forEach(it=>it.ncol=cols.length)}
+  return items;
+}
+function renderCalendar(el,i){
+  const cur=ui.cursor,mode=ui.calMode,c=parse(cur);
+  let big,small;
+  if(mode==="week"){const ws=weekStart(cur),we=addDays(ws,6);big=parse(ws).getMonth()+1;small=`<b>${MONTHS[parse(ws).getMonth()]} ${parse(ws).getFullYear()}</b><br>${md(ws)} — ${md(we)}`}
+  else{big=c.getMonth()+1;small=`<b>${MONTHS[c.getMonth()]}</b><br>${c.getFullYear()}`}
+  let h=`<div class="phead">${segHTML(i)}<span class="sp"></span>
+    <div class="navgrp"><button data-cal="prev">‹</button><button data-cal="today">今日</button><button data-cal="next">›</button></div>
+    <div class="seg small"><button class="${mode==="week"?"on":""}" data-cal="week">週</button><button class="${mode==="month"?"on":""}" data-cal="month">月</button></div>
+    <button class="icon" data-cal="add" title="予定を追加">＋</button></div>
+    <div class="cal-title"><span class="big">${big}</span><span class="small">${small}</span></div>`;
+  h+=mode==="week"?weekHTML():monthHTML();
+  el.innerHTML=h;
+  el.querySelector(".phead").addEventListener("click",e=>{const b=e.target.closest("[data-cal]");if(!b)return;const a=b.dataset.cal;
+    if(a==="add"){openEvent(null,{date:mode==="week"&&weekStart(today())!==weekStart(cur)?cur:today(),start:fromMin(Math.ceil((new Date().getHours()*60+new Date().getMinutes())/30)*30)});return}
+    if(a==="prev"||a==="next"){const d=parse(cur),n=a==="prev"?-1:1;mode==="week"?d.setDate(d.getDate()+7*n):d.setMonth(d.getMonth()+n,1);ui.cursor=ymd(d)}
+    else if(a==="today")ui.cursor=today();else ui.calMode=a;
+    saveUI();renderCalendarPanes()});
+  if(mode==="week")bindWeek(el,i);else bindMonth(el);
+}
+function renderCalendarPanes(){paneEls.forEach((_,i)=>{if(ui.panes[i].view==="calendar")renderPane(i)})}
+function weekHTML(){
+  const ws=weekStart(ui.cursor),t=today();const days=[...Array(7)].map((_,k)=>addDays(ws,k));
+  let head=`<div class="wk-head"><div></div>`+days.map(d=>{const dd=parse(d);return `<div class="dh ${dd.getDay()===0?"sun":""} ${d===t?"today":""}"><div class="d1">${DOW[dd.getDay()]}</div><div class="d2">${dd.getDate()}</div></div>`}).join("")+`</div>`;
+  let ad=`<div class="wk-allday"><div class="lbl">終日</div>`+days.map(d=>`<div class="ad" data-allday="${d}">${itemsOn(d).filter(x=>x.allDay).map(x=>`<button class="chip ${x.kind==="task"?"task":""} ${x.o.done?"done":""}" data-open="${x.kind}:${x.o.id}" ${x.kind==="event"?`style="background:color-mix(in srgb,${x.color} 16%,var(--card));color:${x.color}"`:""}>${x.kind==="task"?"☐ ":""}${esc(x.title)}</button>`).join("")}</div>`).join("")+`</div>`;
+  let gut=`<div class="gutter" style="height:${24*HOUR}px">`+[...Array(23)].map((_,k)=>`<span style="top:${(k+1)*HOUR}px">${k+1}:00</span>`).join("")+`</div>`;
+  let cols=days.map(d=>{
+    const its=layoutCols(itemsOn(d).filter(x=>!x.allDay));
+    const blocks=its.map(x=>{const s=toMin(x.start),e=Math.max(toMin(x.end),s+15);const top=s/60*HOUR,hh=Math.max((e-s)/60*HOUR,18);
+      const w=100/x.ncol;return `<div class="blk ${x.kind==="task"?"task":""} ${x.o.done?"done":""}" data-blk="${x.kind}:${x.o.id}" style="top:${top}px;height:${hh-2}px;left:calc(${x.col*w}% + 2px);width:calc(${w}% - 4px);${x.kind==="event"?`--c:${x.color}`:""}">
+        <div class="bt">${x.kind==="task"&&x.o.done?"【完了】":""}${esc(x.title)}</div>${hh>30?`<div class="bm">${x.start} – ${x.end}</div>`:""}<div class="rs"></div></div>`}).join("");
+    let now="";if(d===t){const n=new Date();now=`<div class="nowline" style="top:${(n.getHours()*60+n.getMinutes())/60*HOUR}px"></div>`}
+    return `<div class="daycol ${d===t?"today":""}" data-date="${d}" style="height:${24*HOUR}px;--hour:${HOUR}px">${blocks}${now}</div>`}).join("");
+  return `<div class="wk">${head}${ad}<div class="wk-body" data-keep="wk"><div class="wk-inner">${gut}${cols}</div></div></div>`;
+}
+function bindWeek(el,i){
+  const body=el.querySelector(".wk-body");
+  if(keepScroll[i+":wk"]==null)requestAnimationFrame(()=>{body.scrollTop=7.5*HOUR});
+  el.querySelector(".wk-allday").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){openItem(b.dataset.open);return}
+    const c=e.target.closest("[data-allday]");if(c)openEvent(null,{date:c.dataset.allday,allDay:true})});
+  // 空いている時間をタップ → 予定を追加
+  body.addEventListener("click",e=>{if(e.target.closest(".blk"))return;const col=e.target.closest(".daycol");if(!col)return;
+    const r=col.getBoundingClientRect();const m=Math.floor((e.clientY-r.top)/HOUR*60/30)*30;openEvent(null,{date:col.dataset.date,start:fromMin(m)})});
+  // ブロックの移動・長さ変更
+  body.querySelectorAll(".blk").forEach(b=>{
+    b.addEventListener("pointerdown",e=>{
+      if(e.button>0)return;e.preventDefault();e.stopPropagation();
+      const resize=!!e.target.closest(".rs");const[kind,id]=b.dataset.blk.split(":");
+      const o=kind==="task"?db.tasks.find(x=>x.id===id):db.events.find(x=>x.id===id);
+      const date0=kind==="task"?o.due:o.date,s0=toMin(o.start),e0=toMin(o.end),dur=Math.max(e0-s0,15);
+      const cols=[...body.querySelectorAll(".daycol")];const x0=e.clientX,y0=e.clientY,top0=b.offsetTop,h0=b.offsetHeight;
+      let moved=false,ns=s0,ne=e0,nd=date0;b.setPointerCapture(e.pointerId);
+      const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!moved&&Math.hypot(dx,dy)<6)return;
+        if(!moved){moved=true;b.classList.add("dragging")}
+        const dm=Math.round(dy/HOUR*60/15)*15;
+        if(resize){ne=Math.max(s0+15,Math.min(1440,e0+dm));if(ne===1440)ne=1439;b.style.height=((ne-s0)/60*HOUR-2)+"px"}
+        else{ns=Math.max(0,Math.min(1440-dur,s0+dm));ne=ns+dur;if(ne>=1440)ne=1439;b.style.top=(ns/60*HOUR)+"px";
+          const col=cols.find(c=>{const r=c.getBoundingClientRect();return ev.clientX>=r.left&&ev.clientX<r.right});
+          if(col&&col.dataset.date!==nd){nd=col.dataset.date;col.appendChild(b)}
+          b.style.left="2px";b.style.width="calc(100% - 4px)"}
+        const bm=b.querySelector(".bm");if(bm)bm.textContent=fromMin(ns)+" – "+fromMin(ne);
+        autoScroll(body,ev.clientY)};
+      const up=()=>{b.removeEventListener("pointermove",mv);b.removeEventListener("pointerup",up);b.removeEventListener("pointercancel",up);
+        if(!moved){openItem(b.dataset.blk);return}
+        o.start=fromMin(ns);o.end=fromMin(ne);if(kind==="task")o.due=nd;else o.date=nd;save();renderAll()};
+      b.addEventListener("pointermove",mv);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);
+    });
+  });
+}
+function autoScroll(sc,y){const r=sc.getBoundingClientRect();if(y<r.top+40)sc.scrollTop-=12;else if(y>r.bottom-40)sc.scrollTop+=12}
+function monthHTML(){
+  const c=parse(ui.cursor),t=today();const first=new Date(c.getFullYear(),c.getMonth(),1);let start=parse(weekStart(ymd(first)));
+  let days=[...Array(42)].map((_,k)=>{const d=new Date(start);d.setDate(start.getDate()+k);return d});
+  if(days[35].getMonth()!==c.getMonth())days=days.slice(0,35);
+  let h=`<div class="mo"><div class="mo-grid" style="grid-template-rows:auto">${"月火水木金土日".split("").map(d=>`<div class="dow">${d}</div>`).join("")}</div><div class="mo-grid">`;
+  for(const d of days){const s=ymd(d);const its=itemsOn(s).sort((a,b)=>(a.start||"").localeCompare(b.start||""));
+    h+=`<button class="mcell ${d.getMonth()!==c.getMonth()?"other":""} ${s===t?"today":""}" data-date="${s}"><span class="n">${d.getDate()}</span>${its.slice(0,3).map(x=>`<span class="chip ${x.kind==="task"?"task":""} ${x.o.done?"done":""}" ${x.kind==="event"?`style="background:color-mix(in srgb,${x.color} 16%,var(--card));color:${x.color}"`:""}>${x.start&&!x.allDay?x.start+" ":""}${esc(x.title)}</span>`).join("")}${its.length>3?`<span class="more">他${its.length-3}件</span>`:""}</button>`}
+  return h+`</div></div>`;
+}
+function bindMonth(el){el.querySelector(".mo").addEventListener("click",e=>{const c=e.target.closest(".mcell");if(!c)return;ui.cursor=c.dataset.date;ui.calMode="week";saveUI();renderCalendarPanes()})}
+function openItem(ref){const[kind,id]=ref.split(":");if(kind==="task")openTask(db.tasks.find(x=>x.id===id));else openEvent(db.events.find(x=>x.id===id))}
+
+/* ---------- tasks ---------- */
+function prk(x){return x.prio?x.prio:9}
+function sortT(a){return a.sort((p,q)=>(p.done-q.done)||(p.due||"9999").localeCompare(q.due||"9999")||(p.start||"99").localeCompare(q.start||"99")||(prk(p)-prk(q))||(p.created-q.created))}
+const tkQuery={};
+function renderTasks(el,i){
+  const t=today(),f=ui.taskFilter,q=(tkQuery[i]||"").toLowerCase();
+  let arr=db.tasks.filter(x=>!x.done);
+  if(f==="today")arr=arr.filter(x=>x.due&&x.due<=t);
+  if(f==="unsched")arr=arr.filter(x=>!isSched(x));
+  if(q)arr=arr.filter(x=>(x.title+" "+(x.note||"")).toLowerCase().includes(q));
+  const doneN=db.tasks.filter(x=>x.done).length;
+  const secs=[...db.lists,""];
+  let h=`<div class="phead">${segHTML(i)}<span class="sp"></span><button class="icon" data-tk="add" title="タスクを追加">＋</button></div>
+  <div class="tk-title"><div><div class="lbl">TASKS</div><h2>タスク</h2></div></div>
+  <div class="tk-filter"><div class="seg small">${[["all","すべて"],["today","今日まで"],["unsched","未予定"]].map(([k,l])=>`<button class="${f===k?"on":""}" data-tf="${k}">${l}</button>`).join("")}</div>
+  <input class="tk-search" type="search" placeholder="検索" value="${esc(tkQuery[i]||"")}"></div>
+  <div class="tk-body" data-keep="tk">`;
+  for(const L of secs){const items=sortT(arr.filter(x=>(x.list||"")===L));
+    if(L===""&&!items.length&&db.lists.length&&(f!=="all"||q))continue;
+    h+=`<div class="sec" data-sec="${esc(L)}"><div class="sec-h">${esc(L||"未分類")}<span class="cnt">${items.length||""}</span><span class="sp"></span></div>`;
+    h+=items.map(x=>taskRow(x,t)).join("");
+    if(!items.length&&L==="")h+=`<div class="hint">ここにタスクを追加・ドラッグ</div>`;
+    h+=`<div class="addrow" data-addto="${esc(L)}">＋ タスクを追加</div></div>`}
+  if(ui.showDone){const dn=db.tasks.filter(x=>x.done).sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||""));
+    h+=`<div class="sec"><div class="sec-h">完了済み<span class="cnt">${dn.length}</span><span class="sp"></span>${dn.length?`<button class="btn ghost" style="padding:4px 10px;font-size:12px" data-tk="clear">すべて削除</button>`:""}</div>${dn.map(x=>taskRow(x,t)).join("")}</div>`}
+  h+=`</div><div class="tk-foot"><span class="sub">⠿ をドラッグしてカレンダーへ</span><span class="sp"></span><button class="link" data-tk="done">完了済みタスク ${doneN} ${ui.showDone?"▴":"›"}</button><button class="icon plain" data-tk="settings" title="設定">⚙︎</button></div>`;
+  el.innerHTML=h;
+  el.querySelector(".tk-search").addEventListener("input",e=>{tkQuery[i]=e.target.value;const pos=e.target.selectionStart;renderPane(i);const s=paneEls[i].querySelector(".tk-search");s.focus();try{s.setSelectionRange(pos,pos)}catch(_){}});
+  el.onclick=(e=>{
+    const b=e.target.closest("[data-tk],[data-tf],[data-toggle],[data-jump],[data-addto],.tb");if(!b)return;
+    if(b.dataset.tf){ui.taskFilter=b.dataset.tf;saveUI();renderPane(i);return}
+    if(b.dataset.toggle){toggleTask(b.dataset.toggle);return}
+    if(b.dataset.jump){jumpTo(b.dataset.jump,i);return}
+    if(b.dataset.addto!=null){inlineAdd(b,b.dataset.addto);return}
+    if(b.classList.contains("tb")){openTask(db.tasks.find(x=>x.id===b.dataset.id));return}
+    const a=b.dataset.tk;
+    if(a==="add")openTask(null);
+    else if(a==="done"){ui.showDone=!ui.showDone;saveUI();renderPane(i)}
+    else if(a==="settings")openSettings();
+    else if(a==="clear"){const n=db.tasks.filter(x=>x.done).length;if(confirm(`完了済みタスク${n}件を削除しますか？`)){db.tasks=db.tasks.filter(x=>!x.done);save();renderAll()}}
+  });
+  el.querySelectorAll(".grip").forEach(g=>g.addEventListener("pointerdown",e=>startTaskDrag(e,g.dataset.id)));
+}
+function taskRow(x,t){
+  let meta="";
+  if(isSched(x))meta=`🗓 ${md(x.due)}(${DOW[parse(x.due).getDay()]}) ${x.start} – ${x.end}`;
+  else if(x.due)meta=`<span class="${!x.done&&x.due<t?"over":""}">期限 ${fmtDate(x.due)}</span>`;
+  if(x.repeat)meta+=" 🔁";if(x.note)meta+=" 📝";
+  return `<div class="trow ${x.done?"done":""}" data-task="${x.id}"><div class="grip" data-id="${x.id}">⠿</div>
     <button class="check p${x.prio||0} ${x.done?"on":""}" data-toggle="${x.id}" aria-label="完了"></button>
-    <div class="body"><div class="t">${esc(x.title)}</div>${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div></div>`}
-const prk=x=>x.prio?x.prio:9;
-function sortTasks(a){return a.sort((p,q)=>(p.done-q.done)||(p.due||"9999").localeCompare(q.due||"9999")||(p.time||"99").localeCompare(q.time||"99")||(prk(p)-prk(q))||(p.created-q.created))}
-function listBlock(title,arr){return arr.length?`<div class="section-title">${title}（${arr.length}）</div>`+sortTasks(arr).map(taskHTML).join(""):""}
-function quickAdd(ph,extra){return `<form class="quick" data-quick='${esc(JSON.stringify(extra||{}))}'><input name="q" placeholder="${ph}" autocomplete="off"><button class="btn">追加</button></form>`}
-
-// ---------- views ----------
-function viewToday(){
-  const t=today();const open=db.tasks.filter(x=>!x.done);
-  const over=open.filter(x=>x.due&&x.due<t),tod=open.filter(x=>x.due===t),
-        next=open.filter(x=>x.due&&x.due>t&&x.due<=addDays(t,7));
-  const doneToday=db.tasks.filter(x=>x.done&&x.doneAt===t);
-  const memos=db.memos.filter(m=>m.date===t);
-  let h=quickAdd("今日やることを入力してEnter",{due:t});
-  h+=listBlock("期限切れ",over)+listBlock("今日",tod)+listBlock("これから7日間",next);
-  if(memos.length)h+=`<div class="section-title">今日のメモ</div>`+memos.map(memoItemHTML).join("");
-  if(doneToday.length)h+=listBlock("今日完了した",doneToday);
-  if(!over.length&&!tod.length&&!next.length)h+=`<div class="empty">今日の予定はありません 🎉</div>`;
-  return h}
-function viewTasks(){
-  const t=today();let arr=db.tasks;if(st.list)arr=arr.filter(x=>x.list===st.list);
-  const open=arr.filter(x=>!x.done),done=arr.filter(x=>x.done);
-  let h=quickAdd(st.list?`「${st.list}」にタスクを追加`:"タスクを入力してEnter",st.list?{list:st.list}:{});
-  h+=listBlock("期限切れ",open.filter(x=>x.due&&x.due<t))+listBlock("今日",open.filter(x=>x.due===t))
-    +listBlock("明日以降",open.filter(x=>x.due&&x.due>t))+listBlock("期限なし",open.filter(x=>!x.due));
-  if(!open.length)h+=`<div class="empty">未完了のタスクはありません</div>`;
-  if(done.length)h+=`<div class="section-title"><button class="btn ghost" data-act="toggleDone">${st.showDone?"完了済みを隠す":"完了済みを表示（"+done.length+"）"}</button></div>`+(st.showDone?done.sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||"")).map(taskHTML).join(""):"");
-  return h}
-function memoItemHTML(m){return `<button class="memo" data-memo="${m.id}"><div class="mt">${esc(m.title||"無題")}</div><div class="mb">${esc(m.body)}</div><div class="meta">${m.date?"📅 "+fmtDate(m.date):""}<span>更新 ${new Date(m.updated).toLocaleDateString("ja-JP")}</span></div></button>`}
-function viewMemos(){
-  const arr=[...db.memos].sort((a,b)=>(b.pinned|0)-(a.pinned|0)||b.updated-a.updated);
-  return arr.length?`<div class="memo-grid">${arr.map(memoItemHTML).join("")}</div>`:`<div class="empty">メモはまだありません。右上の「＋ 追加」から作れます</div>`}
-function viewCalendar(){
-  const cur=parse(st.calCursor),t=today();let days=[],ttl;
-  if(st.calMode==="month"){
-    const first=new Date(cur.getFullYear(),cur.getMonth(),1);const start=new Date(first);start.setDate(1-first.getDay());
-    for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(d)}
-    if(days[35].getMonth()!==cur.getMonth())days=days.slice(0,35);
-    ttl=`${cur.getFullYear()}年${cur.getMonth()+1}月`;
-  }else{
-    const start=new Date(cur);start.setDate(cur.getDate()-cur.getDay());
-    for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(d)}
-    ttl=`${days[0].getMonth()+1}/${days[0].getDate()} 〜 ${days[6].getMonth()+1}/${days[6].getDate()}`;
-  }
-  const max=st.calMode==="month"?3:12;
-  let g=`<div class="grid">`+[...DOW].map((d,i)=>`<div class="dow ${i===0?"sun":i===6?"sat":""}">${d}</div>`).join("");
-  for(const d of days){const s=ymd(d);
-    const ev=[...sortTasks(db.tasks.filter(x=>x.due===s)).map(x=>`<div class="ev ${x.done?"d":""}">${x.time?x.time+" ":""}${esc(x.title)}</div>`),
-              ...db.memos.filter(m=>m.date===s).map(m=>`<div class="ev m">📝${esc(m.title||"メモ")}</div>`)];
-    g+=`<button class="day ${st.calMode==="month"&&d.getMonth()!==cur.getMonth()?"other":""} ${s===t?"today":""} ${s===st.selDay?"sel":""}" data-day="${s}"><span class="n">${d.getDate()}</span>${ev.slice(0,max).join("")}${ev.length>max?`<span class="more">他${ev.length-max}件</span>`:""}</button>`}
-  g+=`</div>`;
-  const sel=st.selDay;const dt=db.tasks.filter(x=>x.due===sel),dm=db.memos.filter(m=>m.date===sel);
-  let side=`<div class="section-title" style="margin-top:0">${fmtDate(sel)} ${sel===t?"":"("+sel.replaceAll("-","/")+")"}</div>`+quickAdd("この日にタスクを追加",{due:sel});
-  side+=dt.length?sortTasks(dt).map(taskHTML).join(""):`<div class="empty">タスクなし</div>`;
-  side+=`<div class="section-title">メモ <button class="btn ghost" style="padding:3px 10px;font-size:13px" data-act="memoOnDay">＋</button></div>`+(dm.length?dm.map(memoItemHTML).join(""):"");
-  return `<div class="cal-head"><button class="btn ghost" data-act="prev">‹</button><div class="ttl">${ttl}</div>
-    <button class="btn ghost" data-act="todayCal">今日</button><div class="seg"><button class="${st.calMode==="month"?"on":""}" data-act="month">月</button><button class="${st.calMode==="week"?"on":""}" data-act="week">週</button></div>
-    <button class="btn ghost" data-act="next">›</button></div>
-    <div class="split"><div class="${st.calMode}">${g}</div><div>${side}</div></div>`}
-function viewSearch(){
-  const q=st.q.toLowerCase();const tk=db.tasks.filter(x=>(x.title+" "+(x.note||"")).toLowerCase().includes(q));
-  const mm=db.memos.filter(m=>((m.title||"")+" "+m.body).toLowerCase().includes(q));
-  let h=listBlock("タスク",tk);if(mm.length)h+=`<div class="section-title">メモ（${mm.length}）</div><div class="memo-grid">${mm.map(memoItemHTML).join("")}</div>`;
-  return h||`<div class="empty">「${esc(st.q)}」に一致するものはありません</div>`}
-function viewSettings(){
-  return `<div class="section-title">リスト（タスクの分類）</div>
-  ${db.lists.map((l,i)=>`<div class="item"><div class="body">${esc(l)}</div><button class="btn ghost" data-act="renameList" data-i="${i}">名前変更</button><button class="btn danger" data-act="delList" data-i="${i}">削除</button></div>`).join("")}
-  <button class="btn ghost" data-act="addList">＋ リストを追加</button>
-  <div class="section-title">バックアップ</div>
-  <div class="item"><div class="body">データはこのiPadの中だけに保存されています。Safariの履歴・Webサイトデータを消すと消えてしまうので、ときどき書き出しておくと安心です。
-  <div class="meta">タスク ${db.tasks.length}件 / メモ ${db.memos.length}件</div></div></div>
-  <div class="row" style="max-width:420px"><button class="btn" data-act="export">書き出す</button><button class="btn ghost" data-act="import">読み込む</button></div>
-  <div class="section-title">その他</div>
-  <button class="btn ghost" data-act="clearDone">完了済みタスクをすべて削除</button>`}
-
-// ---------- render ----------
-function render(){
-  renderSide();
-  const titles={today:"今日",calendar:"カレンダー",tasks:st.list||"すべてのタスク",memos:"メモ",settings:"設定"};
-  let h;
-  if(st.q){$("title").textContent="検索";h=viewSearch()}
-  else{$("title").textContent=titles[st.view];h={today:viewToday,calendar:viewCalendar,tasks:viewTasks,memos:viewMemos,settings:viewSettings}[st.view]()}
-  $("content").innerHTML=h;
-  $("addBtn").style.visibility=st.view==="settings"&&!st.q?"hidden":"visible";
-}
-
-// ---------- content events ----------
-$("content").addEventListener("submit",e=>{const f=e.target.closest("form[data-quick]");if(!f)return;e.preventDefault();
-  const v=f.q.value.trim();if(!v)return;const extra=JSON.parse(f.dataset.quick);
-  db.tasks.push({id:uid(),title:v,due:extra.due||"",time:"",prio:0,list:extra.list||"",note:"",done:false,created:Date.now()});
-  save();render();const inp=$("content").querySelector("form[data-quick] input");inp&&inp.focus()});
-$("content").addEventListener("click",e=>{
-  const tg=e.target.closest("[data-toggle]");
-  if(tg){const x=db.tasks.find(t=>t.id===tg.dataset.toggle);x.done=!x.done;x.doneAt=x.done?today():null;
-    if(x.done&&x.repeat&&x.due){db.tasks.push({...x,id:uid(),done:false,doneAt:null,due:nextRepeat(x.due,x.repeat),created:Date.now()})}
-    save();render();return}
-  const ti=e.target.closest("[data-task]");if(ti){openTask(db.tasks.find(t=>t.id===ti.dataset.task));return}
-  const mi=e.target.closest("[data-memo]");if(mi){openMemo(db.memos.find(m=>m.id===mi.dataset.memo));return}
-  const dy=e.target.closest("[data-day]");if(dy){if(st.selDay===dy.dataset.day&&e.detail>=2){openTask(null,{due:dy.dataset.day});return}st.selDay=dy.dataset.day;render();return}
-  const a=e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;
-  const shift=n=>{const d=parse(st.calCursor);st.calMode==="month"?d.setMonth(d.getMonth()+n,1):d.setDate(d.getDate()+7*n);st.calCursor=ymd(d)};
-  if(act==="prev")shift(-1);else if(act==="next")shift(1);
-  else if(act==="todayCal"){st.calCursor=today();st.selDay=today()}
-  else if(act==="month"||act==="week"){st.calMode=act;st.calCursor=st.selDay}
-  else if(act==="toggleDone")st.showDone=!st.showDone;
-  else if(act==="memoOnDay"){openMemo(null,{date:st.selDay});return}
-  else if(act==="addList"){const n=prompt("新しいリストの名前");if(n&&n.trim()&&!db.lists.includes(n.trim()))db.lists.push(n.trim())}
-  else if(act==="renameList"){const i=+a.dataset.i,o=db.lists[i],n=prompt("新しい名前",o);if(n&&n.trim()){db.lists[i]=n.trim();db.tasks.forEach(t=>{if(t.list===o)t.list=n.trim()})}}
-  else if(act==="delList"){const i=+a.dataset.i,o=db.lists[i];if(confirm(`リスト「${o}」を削除しますか？（タスクは残り、リストなしになります）`)){db.lists.splice(i,1);db.tasks.forEach(t=>{if(t.list===o)t.list=""})}}
-  else if(act==="export"){exportData();return}
-  else if(act==="import"){$("fileIn").click();return}
-  else if(act==="clearDone"){const n=db.tasks.filter(t=>t.done).length;if(n&&confirm(`完了済みタスク${n}件を削除しますか？`))db.tasks=db.tasks.filter(t=>!t.done)}
-  save();render()});
+    <div class="tb" data-id="${x.id}"><div class="tt">${esc(x.title)}</div>${meta?`<div class="tm">${meta}</div>`:""}</div>
+    ${x.due?`<button class="jump" data-jump="${x.id}" title="カレンダーで表示">↗</button>`:""}</div>`}
+function toggleTask(id){const x=db.tasks.find(t=>t.id===id);x.done=!x.done;x.doneAt=x.done?today():null;
+  if(x.done&&x.repeat&&x.due)db.tasks.push({...x,id:uid(),done:false,doneAt:null,due:nextRepeat(x.due,x.repeat),created:Date.now()});
+  save();renderAll()}
 function nextRepeat(s,r){const d=parse(s);if(r==="daily")d.setDate(d.getDate()+1);else if(r==="weekly")d.setDate(d.getDate()+7);else if(r==="monthly")d.setMonth(d.getMonth()+1);else if(r==="yearly")d.setFullYear(d.getFullYear()+1);return ymd(d)}
+function inlineAdd(row,list){
+  if(row.querySelector("input"))return;
+  row.innerHTML=`＋ <input placeholder="タスク名を入力してEnter" enterkeyhint="done">`;const inp=row.querySelector("input");inp.focus();
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){const v=inp.value.trim();if(v){db.tasks.push({id:uid(),title:v,list,due:ui.taskFilter==="today"?today():"",prio:0,note:"",done:false,created:Date.now()});save();renderAll();
+      const again=document.querySelector(`.addrow[data-addto="${CSS.escape(list)}"]`);if(again)inlineAdd(again,list)}}
+    else if(e.key==="Escape")renderAll()});
+  inp.addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement!==inp&&!inp.value.trim()&&row.isConnected)row.innerHTML="＋ タスクを追加"},150));
+}
+function jumpTo(id,fromPane){
+  const x=db.tasks.find(t=>t.id===id);if(!x||!x.due)return;
+  let ci=ui.panes.findIndex(p=>p.view==="calendar");
+  if(ci<0||narrow()){ci=narrow()?0:1-fromPane;ui.panes[ci].view="calendar"}
+  ui.cursor=x.due;ui.calMode="week";saveUI();delete keepScroll[ci+":wk"];renderPane(ci);
+  const el=paneEls[ci];const body=el.querySelector(".wk-body");
+  requestAnimationFrame(()=>{if(body&&x.start)body.scrollTop=Math.max(0,(toMin(x.start)-60)/60*HOUR);
+    const b=el.querySelector(`[data-blk="task:${id}"],[data-open="task:${id}"]`);if(b){b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),2600)}});
+}
 
-// ---------- sheets ----------
+/* ---------- drag a task to the calendar ---------- */
+function startTaskDrag(e,id){
+  if(e.button>0)return;e.preventDefault();
+  const x=db.tasks.find(t=>t.id===id);const g=e.currentTarget;g.setPointerCapture(e.pointerId);
+  const ghost=document.createElement("div");ghost.className="ghost-drag";ghost.textContent=x.title;document.body.appendChild(ghost);
+  let pv=null,hi=null,target=null;
+  const clear=()=>{if(pv){pv.remove();pv=null}if(hi){hi.classList.remove("drophi");hi=null}};
+  const mv=ev=>{ghost.style.left=(ev.clientX+12)+"px";ghost.style.top=(ev.clientY-18)+"px";
+    clear();target=null;const el=document.elementFromPoint(ev.clientX,ev.clientY);if(!el)return;
+    const col=el.closest(".daycol");
+    if(col){const r=col.getBoundingClientRect();const m=Math.max(0,Math.min(1380,Math.round(((ev.clientY-r.top)/HOUR*60-15)/15)*15));
+      const dur=isSched(x)?Math.max(toMin(x.end)-toMin(x.start),15):60;
+      pv=document.createElement("div");pv.className="droppv";pv.style.top=(m/60*HOUR)+"px";pv.style.height=(Math.min(dur,1439-m)/60*HOUR-2)+"px";pv.textContent=fromMin(m)+" – "+fromMin(m+dur);col.appendChild(pv);
+      target={type:"time",date:col.dataset.date,start:fromMin(m),end:fromMin(Math.min(m+dur,1439))};
+      autoScroll(col.closest(".wk-body"),ev.clientY);return}
+    const ad=el.closest("[data-allday]");if(ad){hi=ad;hi.classList.add("drophi");target={type:"date",date:ad.dataset.allday};return}
+    const mc=el.closest(".mcell");if(mc){hi=mc;hi.classList.add("drophi");target={type:"date",date:mc.dataset.date};return}
+    const sec=el.closest("[data-sec]");if(sec){hi=sec;hi.classList.add("drophi");target={type:"list",list:sec.dataset.sec}}};
+  const up=()=>{g.removeEventListener("pointermove",mv);g.removeEventListener("pointerup",up);g.removeEventListener("pointercancel",up);
+    clear();ghost.remove();if(!target)return;
+    if(target.type==="time"){x.due=target.date;x.start=target.start;x.end=target.end}
+    else if(target.type==="date"){x.due=target.date;delete x.start;delete x.end}
+    else x.list=target.list;
+    save();renderAll()};
+  g.addEventListener("pointermove",mv);g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up);mv(e);
+}
+
+/* ---------- memo ---------- */
+function curMemo(i){const p=ui.panes[i];let m=db.memos.find(x=>x.id===p.memoId);
+  if(!m){m=[...db.memos].sort((a,b)=>b.updated-a.updated)[0];if(m)p.memoId=m.id}return m}
+function newMemo(i){const m={id:uid(),title:"",body:"",ink:[],pinned:false,updated:Date.now()};db.memos.push(m);ui.panes[i].memoId=m.id;ui.panes[i].list=false;save();saveUI();renderPane(i)}
+const memoQ={};
+function renderMemo(el,i){
+  const p=ui.panes[i];
+  if(p.list||!db.memos.length){
+    const q=(memoQ[i]||"").toLowerCase();
+    const arr=[...db.memos].filter(m=>((m.title||"")+" "+m.body).toLowerCase().includes(q)).sort((a,b)=>(b.pinned|0)-(a.pinned|0)||b.updated-a.updated);
+    el.innerHTML=`<div class="phead">${segHTML(i)}<span class="sp"></span>${db.memos.length?`<button class="icon on" data-mm="list" title="一覧を閉じる">☰</button>`:""}<button class="icon" data-mm="new" title="新しいメモ">＋</button></div>
+    <div class="tk-title"><div><div class="lbl">MEMO</div><h2>メモ一覧</h2></div></div>
+    <div class="tk-filter"><input class="tk-search" type="search" placeholder="メモを検索" value="${esc(memoQ[i]||"")}"></div>
+    <div class="mm-list" data-keep="ml">${arr.length?arr.map(m=>`<button class="mm-item ${m.id===p.memoId?"cur":""}" data-mid="${m.id}"><div class="t">${m.pinned?"📌 ":""}${esc(m.title||"無題のメモ")}</div><div class="s">${new Date(m.updated).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}　${esc((m.body||"").slice(0,60))||((m.ink||[]).length?"✍️ 手書き":"")}</div></button>`).join(""):`<div class="empty">${db.memos.length?"見つかりません":"メモはまだありません。＋で作成できます"}</div>`}</div>`;
+    el.querySelector(".tk-search").addEventListener("input",e=>{memoQ[i]=e.target.value;const pos=e.target.selectionStart;renderPane(i);const s=paneEls[i].querySelector(".tk-search");s.focus();try{s.setSelectionRange(pos,pos)}catch(_){}});
+    el.onclick=(e=>{const b=e.target.closest("[data-mm],[data-mid]");if(!b)return;
+      if(b.dataset.mid){p.memoId=b.dataset.mid;p.list=false;saveUI();renderPane(i)}
+      else if(b.dataset.mm==="new")newMemo(i);else{p.list=false;saveUI();renderPane(i)}});
+    return}
+  const m=curMemo(i);
+  const tool=p.tool||"pen";
+  el.innerHTML=`<div class="phead">${segHTML(i)}<span class="sp"></span><button class="icon" data-mm="list" title="メモ一覧">☰</button><button class="icon" data-mm="new" title="新しいメモ">＋</button></div>
+  <div class="mm-bar"><input class="mm-title" placeholder="タイトル" value="${esc(m.title)}">
+    <div class="tools">
+      <button data-tool="pen" class="${tool==="pen"?"on":""}" title="ペン">✏️</button>
+      <button data-tool="eraser" class="${tool==="eraser"?"on":""}" title="消しゴム">🩹</button>
+      ${["#1d1f2b","#3b6fe0","#e5484d","#34a853"].map(c=>`<button data-color="${c}" class="${ui.penColor===c?"on":""}"><span class="dot" style="background:${c}"></span></button>`).join("")}
+      <button data-size title="太さ">${ui.penSize>3?"●":"•"}</button>
+      <button data-undo title="元に戻す">↶</button>
+    </div>
+    <button class="icon plain" data-mm="pin" title="ピン留め">${m.pinned?"📌":"📍"}</button>
+    <button class="icon plain" data-mm="del" title="削除">🗑</button></div>
+  <div class="mm-body" data-keep="mb"><textarea class="mm-text" placeholder="テキストでメモ…">${esc(m.body)}</textarea>
+    <div class="ink-wrap"><canvas></canvas></div></div>`;
+  const ta=el.querySelector(".mm-text"),ti=el.querySelector(".mm-title");
+  const grow=()=>{ta.style.height="auto";ta.style.height=Math.max(80,ta.scrollHeight)+"px"};grow();
+  ta.addEventListener("input",()=>{m.body=ta.value;m.updated=Date.now();grow();save()});
+  ti.addEventListener("input",()=>{m.title=ti.value;m.updated=Date.now();save()});
+  el.querySelector(".phead").addEventListener("click",e=>{const b=e.target.closest("[data-mm]");if(!b)return;
+    if(b.dataset.mm==="new")newMemo(i);else{p.list=true;saveUI();renderPane(i)}});
+  el.querySelector(".mm-bar").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.tool){p.tool=b.dataset.tool;saveUI();renderPane(i)}
+    else if(b.dataset.color){ui.penColor=b.dataset.color;p.tool="pen";saveUI();renderPane(i)}
+    else if(b.hasAttribute("data-size")){ui.penSize=ui.penSize>3?2.4:4.5;saveUI();renderPane(i)}
+    else if(b.hasAttribute("data-undo"))ink.undo();
+    else if(b.dataset.mm==="pin"){m.pinned=!m.pinned;save();renderPane(i)}
+    else if(b.dataset.mm==="del"){if(confirm("このメモを削除しますか？")){db.memos=db.memos.filter(x=>x.id!==m.id);p.memoId=null;p.list=true;save();saveUI();renderPane(i)}}});
+  const ink=setupInk(el.querySelector("canvas"),m,()=>p.tool||"pen");
+}
+function setupInk(cv,m,getTool){
+  m.ink??=[];const W=1000,H=1600; // 論理座標
+  const ctx=cv.getContext("2d");let scale=1;const hist=[];
+  function size(){const w=cv.clientWidth||600;scale=w/W;const dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=H*scale*dpr;cv.style.height=(H*scale)+"px";ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);draw()}
+  function strokePath(s){const p=s.p;ctx.strokeStyle=s.c;ctx.lineWidth=s.w;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(p[0],p[1]);
+    if(p.length===2){ctx.lineTo(p[0]+.1,p[1]+.1)}
+    for(let k=2;k<p.length-2;k+=2){const mx=(p[k]+p[k+2])/2,my=(p[k+1]+p[k+3])/2;ctx.quadraticCurveTo(p[k],p[k+1],mx,my)}
+    if(p.length>2)ctx.lineTo(p[p.length-2],p[p.length-1]);ctx.stroke()}
+  function draw(){ctx.clearRect(0,0,W,H);m.ink.forEach(strokePath)}
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches;
+  let cur=null,erased=false;
+  const pt=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/scale*10)/10,Math.round((e.clientY-r.top)/scale*10)/10]};
+  const allowed=e=>e.pointerType==="pen"||e.pointerType==="mouse"||!ui.penOnly;
+  // Apple Pencil で書くときはスクロールさせない
+  cv.addEventListener("touchstart",e=>{const t=e.touches[0];if(t&&(t.touchType==="stylus"||!ui.penOnly))e.preventDefault()},{passive:false});
+  cv.addEventListener("touchmove",e=>{const t=e.touches[0];if(t&&(t.touchType==="stylus"||!ui.penOnly))e.preventDefault()},{passive:false});
+  cv.addEventListener("pointerdown",e=>{if(!allowed(e))return;e.preventDefault();cv.setPointerCapture(e.pointerId);hist.push(JSON.stringify(m.ink));if(hist.length>30)hist.shift();
+    if(getTool()==="eraser"){erased=false;erase(pt(e));cur={eraser:true};return}
+    let c=ui.penColor;if(dark&&c==="#1d1f2b")c="#e9eaf0";
+    const w=ui.penSize*(e.pointerType==="pen"?(.5+(e.pressure||.5)):1);
+    cur={c,w:Math.round(w*10)/10,p:pt(e)};});
+  cv.addEventListener("pointermove",e=>{if(!cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    if(cur.eraser){evs.forEach(ev=>erase(pt(ev)));return}
+    for(const ev of evs){const[x,y]=pt(ev);const p=cur.p;if(Math.hypot(x-p[p.length-2],y-p[p.length-1])>1.2)p.push(x,y)}
+    draw();strokePath(cur)});
+  const end=()=>{if(!cur)return;if(!cur.eraser){m.ink.push(cur);m.updated=Date.now();save()}else if(erased){m.updated=Date.now();save()}else hist.pop();cur=null;draw()};
+  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+  function erase([x,y]){const R=10;const before=m.ink.length;m.ink=m.ink.filter(s=>{for(let k=0;k<s.p.length;k+=2)if(Math.hypot(s.p[k]-x,s.p[k+1]-y)<R+s.w)return false;return true});if(m.ink.length!==before){erased=true;draw()}}
+  new ResizeObserver(()=>size()).observe(cv);
+  return{undo(){if(!hist.length)return;m.ink=JSON.parse(hist.pop());m.updated=Date.now();save();draw()}};
+}
+
+/* ================= sheets ================= */
 function closeSheet(){$("overlay").classList.remove("show")}
-$("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeSheet()});
+$("overlay").addEventListener("pointerdown",e=>{if(e.target.id==="overlay")closeSheet()});
+function showSheet(html){$("sheet").innerHTML=html;$("overlay").classList.add("show")}
+function openEvent(ev,preset={}){
+  const isNew=!ev;
+  ev=ev||{id:uid(),title:"",date:preset.date||today(),start:preset.start||"09:00",end:preset.start?addMin(preset.start,60):"10:00",allDay:!!preset.allDay,color:COLORS[0],note:""};
+  let color=ev.color||COLORS[0];
+  showSheet(`<h3>${isNew?"新規":"予定を編集"}${isNew?`<div class="seg small"><button class="on" data-kind="event">予定</button><button data-kind="task">タスク</button></div>`:""}</h3>
+  <div class="field"><label>タイトル</label><input id="e_title" value="${esc(ev.title)}" placeholder="例：打ち合わせ"></div>
+  <div class="row"><div class="field"><label>日付</label><input id="e_date" type="date" value="${ev.date}"></div>
+    <div class="field e_time"><label>開始</label><input id="e_start" type="time" value="${ev.start||"09:00"}"></div>
+    <div class="field e_time"><label>終了</label><input id="e_end" type="time" value="${ev.end||"10:00"}"></div></div>
+  <label class="toggle"><input type="checkbox" id="e_allday" ${ev.allDay?"checked":""}> 終日</label>
+  <div class="field e_only"><label>色</label><div class="colors">${COLORS.map(c=>`<button data-c="${c}" class="${c===color?"on":""}" style="background:${c}"></button>`).join("")}</div></div>
+  <div class="field e_tonly" style="display:none"><label>リスト</label><select id="e_list"><option value="">未分類</option>${db.lists.map(l=>`<option>${esc(l)}</option>`).join("")}</select></div>
+  <div class="field"><label>メモ</label><textarea id="e_note">${esc(ev.note||"")}</textarea></div>
+  <div class="actions">${isNew?"":`<button class="btn danger left" id="e_del">削除</button>`}<button class="btn ghost" id="e_cancel">キャンセル</button><button class="btn" id="e_save">保存</button></div>`);
+  let kind="event";
+  const syncAll=()=>{document.querySelectorAll(".e_time").forEach(x=>x.style.display=$("e_allday").checked?"none":"")};syncAll();
+  $("e_allday").onchange=syncAll;
+  $("sheet").querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{kind=b.dataset.kind;$("sheet").querySelectorAll("[data-kind]").forEach(x=>x.classList.toggle("on",x===b));
+    $("sheet").querySelector(".e_only").style.display=kind==="event"?"":"none";$("sheet").querySelector(".e_tonly").style.display=kind==="task"?"":"none"});
+  $("sheet").querySelector(".colors").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;color=b.dataset.c;$("sheet").querySelectorAll("[data-c]").forEach(x=>x.classList.toggle("on",x===b))};
+  setTimeout(()=>isNew&&$("e_title").focus(),60);
+  $("e_cancel").onclick=closeSheet;
+  $("e_save").onclick=()=>{const title=$("e_title").value.trim();if(!title){$("e_title").focus();return}
+    const allDay=$("e_allday").checked;let s=$("e_start").value||"09:00",e=$("e_end").value||addMin(s,60);if(toMin(e)<=toMin(s))e=addMin(s,30);
+    if(kind==="task"){const t={id:uid(),title,list:$("e_list").value,due:$("e_date").value,prio:0,note:$("e_note").value,done:false,created:Date.now()};if(!allDay){t.start=s;t.end=e}db.tasks.push(t)}
+    else{Object.assign(ev,{title,date:$("e_date").value||today(),allDay,start:allDay?"":s,end:allDay?"":e,color,note:$("e_note").value});if(isNew)db.events.push(ev)}
+    save();closeSheet();renderAll()};
+  if(!isNew)$("e_del").onclick=()=>{if(confirm("この予定を削除しますか？")){db.events=db.events.filter(x=>x.id!==ev.id);save();closeSheet();renderAll()}};
+}
 function openTask(x,preset={}){
-  const isNew=!x;x=x||{id:uid(),title:"",due:preset.due||"",time:"",prio:0,list:preset.list||st.list||"",note:"",repeat:"",done:false,created:Date.now()};
-  $("sheet").innerHTML=`<h2>${isNew?"タスクを追加":"タスクを編集"}</h2>
-  <div class="field"><label>タイトル</label><input id="f_title" value="${esc(x.title)}" placeholder="やること"></div>
-  <div class="row"><div class="field"><label>期限日</label><input id="f_due" type="date" value="${x.due}"></div>
-  <div class="field"><label>時刻（任意）</label><input id="f_time" type="time" value="${x.time||""}"></div></div>
-  <div class="row"><div class="field"><label>優先度</label><select id="f_prio">${[["0","なし"],["1","高"],["2","中"],["3","低"]].map(([v,l])=>`<option value="${v}" ${String(x.prio||0)===v?"selected":""}>${l}</option>`).join("")}</select></div>
-  <div class="field"><label>リスト</label><select id="f_list"><option value="">なし</option>${db.lists.map(l=>`<option ${x.list===l?"selected":""}>${esc(l)}</option>`).join("")}</select></div>
-  <div class="field"><label>繰り返し</label><select id="f_rep">${[["","しない"],["daily","毎日"],["weekly","毎週"],["monthly","毎月"],["yearly","毎年"]].map(([v,l])=>`<option value="${v}" ${(x.repeat||"")===v?"selected":""}>${l}</option>`).join("")}</select></div></div>
-  <div class="field"><label>メモ</label><textarea id="f_note">${esc(x.note)}</textarea></div>
-  <div class="actions">${isNew?"":`<button class="btn danger left" id="f_del">削除</button>`}<button class="btn ghost" id="f_cancel">キャンセル</button><button class="btn" id="f_save">保存</button></div>`;
-  $("overlay").classList.add("show");setTimeout(()=>isNew&&$("f_title").focus(),50);
-  $("f_cancel").onclick=closeSheet;
-  $("f_save").onclick=()=>{const t=$("f_title").value.trim();if(!t){$("f_title").focus();return}
-    Object.assign(x,{title:t,due:$("f_due").value,time:$("f_time").value,prio:+$("f_prio").value,list:$("f_list").value,repeat:$("f_rep").value,note:$("f_note").value});
-    if(isNew)db.tasks.push(x);save();closeSheet();render()};
-  if(!isNew)$("f_del").onclick=()=>{if(confirm("このタスクを削除しますか？")){db.tasks=db.tasks.filter(t=>t.id!==x.id);save();closeSheet();render()}};
+  const isNew=!x;
+  x=x||{id:uid(),title:"",list:preset.list||"",due:preset.due||"",prio:0,note:"",repeat:"",done:false,created:Date.now()};
+  showSheet(`<h3>${isNew?"タスクを追加":"タスクを編集"}</h3>
+  <div class="field"><label>タイトル</label><input id="t_title" value="${esc(x.title)}" placeholder="やること"></div>
+  <div class="row"><div class="field"><label>リスト</label><select id="t_list"><option value="">未分類</option>${db.lists.map(l=>`<option ${x.list===l?"selected":""}>${esc(l)}</option>`).join("")}</select></div>
+    <div class="field"><label>優先度</label><select id="t_prio">${[["0","なし"],["1","高"],["2","中"],["3","低"]].map(([v,l])=>`<option value="${v}" ${String(x.prio||0)===v?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="field"><label>繰り返し</label><select id="t_rep">${[["","しない"],["daily","毎日"],["weekly","毎週"],["monthly","毎月"],["yearly","毎年"]].map(([v,l])=>`<option value="${v}" ${(x.repeat||"")===v?"selected":""}>${l}</option>`).join("")}</select></div></div>
+  <div class="row"><div class="field"><label>日付（期限 / 取り組む日）</label><input id="t_due" type="date" value="${x.due||""}"></div>
+    <div class="field"><label>開始（任意）</label><input id="t_start" type="time" value="${x.start||""}"></div>
+    <div class="field"><label>終了</label><input id="t_end" type="time" value="${x.end||""}"></div></div>
+  <div class="field"><label>メモ</label><textarea id="t_note">${esc(x.note||"")}</textarea></div>
+  <div class="actions">${isNew?"":`<button class="btn danger left" id="t_del">削除</button>`}${isSched(x)?`<button class="btn ghost" id="t_unsched">予定から外す</button>`:""}<button class="btn ghost" id="t_cancel">キャンセル</button><button class="btn" id="t_save">保存</button></div>`);
+  setTimeout(()=>isNew&&$("t_title").focus(),60);
+  $("t_cancel").onclick=closeSheet;
+  $("t_save").onclick=()=>{const t=$("t_title").value.trim();if(!t){$("t_title").focus();return}
+    let s=$("t_start").value,e=$("t_end").value;const due=$("t_due").value;
+    if(s&&!e)e=addMin(s,60);if(s&&e&&toMin(e)<=toMin(s))e=addMin(s,30);
+    Object.assign(x,{title:t,list:$("t_list").value,prio:+$("t_prio").value,repeat:$("t_rep").value,due,note:$("t_note").value});
+    if(due&&s){x.start=s;x.end=e}else{delete x.start;delete x.end}
+    if(isNew)db.tasks.push(x);save();closeSheet();renderAll()};
+  if(!isNew)$("t_del").onclick=()=>{if(confirm("このタスクを削除しますか？")){db.tasks=db.tasks.filter(t=>t.id!==x.id);save();closeSheet();renderAll()}};
+  const un=$("t_unsched");if(un)un.onclick=()=>{delete x.start;delete x.end;save();closeSheet();renderAll()};
 }
-function openMemo(m,preset={}){
-  const isNew=!m;m=m||{id:uid(),title:"",body:"",date:preset.date||"",pinned:false,updated:Date.now()};
-  $("sheet").innerHTML=`<h2>${isNew?"メモを追加":"メモを編集"}</h2>
-  <div class="field"><label>タイトル</label><input id="m_title" value="${esc(m.title)}" placeholder="タイトル"></div>
-  <div class="field"><label>本文</label><textarea id="m_body" style="min-height:240px">${esc(m.body)}</textarea></div>
-  <div class="row"><div class="field"><label>日付に紐づける（任意・カレンダーに表示）</label><input id="m_date" type="date" value="${m.date||""}"></div>
-  <div class="field"><label>ピン留め</label><select id="m_pin"><option value="0">しない</option><option value="1" ${m.pinned?"selected":""}>上に固定</option></select></div></div>
-  <div class="actions">${isNew?"":`<button class="btn danger left" id="m_del">削除</button>`}<button class="btn ghost" id="m_cancel">キャンセル</button><button class="btn" id="m_save">保存</button></div>`;
-  $("overlay").classList.add("show");setTimeout(()=>isNew&&$("m_title").focus(),50);
-  $("m_cancel").onclick=closeSheet;
-  $("m_save").onclick=()=>{const t=$("m_title").value.trim(),b=$("m_body").value;if(!t&&!b.trim()){closeSheet();return}
-    Object.assign(m,{title:t,body:b,date:$("m_date").value,pinned:$("m_pin").value==="1",updated:Date.now()});
-    if(isNew)db.memos.push(m);save();closeSheet();render()};
-  if(!isNew)$("m_del").onclick=()=>{if(confirm("このメモを削除しますか？")){db.memos=db.memos.filter(x=>x.id!==m.id);save();closeSheet();render()}};
+function openSettings(){
+  const draw=()=>showSheet(`<h3>設定</h3>
+  <div class="sub" style="font-size:12px;margin-bottom:4px">タスクのリスト</div>
+  ${db.lists.map((l,k)=>`<div class="set-item"><span class="sp">${esc(l)}</span><button class="btn ghost" style="padding:5px 10px" data-ren="${k}">名前変更</button><button class="btn ghost" style="padding:5px 10px" data-up="${k}">↑</button><button class="btn danger" style="padding:5px 10px" data-del="${k}">削除</button></div>`).join("")}
+  <div style="margin:10px 0 16px"><button class="btn ghost" id="s_add">＋ リストを追加</button></div>
+  <label class="toggle"><input type="checkbox" id="s_pen" ${ui.penOnly?"checked":""}> 手書きメモは Apple Pencil だけで書く（指ではスクロール）</label>
+  <div class="sub" style="font-size:12px;margin:14px 0 6px">バックアップ</div>
+  <div class="sub" style="font-size:13px;margin-bottom:8px">データはこのiPadの中だけに保存されています（予定 ${db.events.length}・タスク ${db.tasks.length}・メモ ${db.memos.length}）。Safariのデータを消すと消えるので、ときどき書き出しておくと安心です。</div>
+  <div class="row"><button class="btn" id="s_exp">書き出す</button><button class="btn ghost" id="s_imp">読み込む</button></div>
+  <div class="actions"><button class="btn ghost" id="s_close">閉じる</button></div>`);
+  draw();
+  $("sheet").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.id==="s_close"){closeSheet();$("sheet").onclick=null;renderAll(true);return}
+    if(b.id==="s_add"){const n=prompt("新しいリストの名前");if(n&&n.trim()&&!db.lists.includes(n.trim()))db.lists.push(n.trim())}
+    else if(b.id==="s_exp"){exportData();return}
+    else if(b.id==="s_imp"){$("fileIn").click();return}
+    else if(b.dataset.ren!=null){const k=+b.dataset.ren,o=db.lists[k],n=prompt("新しい名前",o);if(n&&n.trim()){db.lists[k]=n.trim();db.tasks.forEach(t=>{if(t.list===o)t.list=n.trim()})}}
+    else if(b.dataset.up!=null){const k=+b.dataset.up;if(k>0)[db.lists[k-1],db.lists[k]]=[db.lists[k],db.lists[k-1]]}
+    else if(b.dataset.del!=null){const k=+b.dataset.del,o=db.lists[k];if(confirm(`リスト「${o}」を削除しますか？（中のタスクは「未分類」に移ります）`)){db.lists.splice(k,1);db.tasks.forEach(t=>{if(t.list===o)t.list=""})}}
+    else return;
+    save();draw()};
+  $("sheet").onchange=e=>{if(e.target.id==="s_pen"){ui.penOnly=e.target.checked;saveUI()}};
 }
-$("addBtn").onclick=()=>{
-  if(st.view==="memos"&&!st.q)openMemo(null);
-  else if(st.view==="calendar")openTask(null,{due:st.selDay});
-  else if(st.view==="today")openTask(null,{due:today()});
-  else openTask(null)};
-$("search").addEventListener("input",e=>{st.q=e.target.value.trim();render()});
-
-// ---------- backup ----------
 async function exportData(){
-  const text=JSON.stringify(db,null,1);const name=`omnichi-book-backup-${today()}.json`;
-  const file=new File([text],name,{type:"application/json"});
+  const text=JSON.stringify(db);const name=`omnichi-book-backup-${today()}.json`;const file=new File([text],name,{type:"application/json"});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==="AbortError")return}}
   const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $("fileIn").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tasks)||!Array.isArray(d.memos))throw new Error("形式が違います");
-    if(confirm(`タスク${d.tasks.length}件・メモ${d.memos.length}件を読み込みます。今のデータは置き換えられます。よろしいですか？`)){db={...defaultData,...d};save();render();alert("読み込みました")}}
+    if(confirm(`予定${(d.events||[]).length}件・タスク${d.tasks.length}件・メモ${d.memos.length}件を読み込みます。今のデータは置き換えられます。よろしいですか？`)){
+      db={tasks:d.tasks,events:d.events||[],memos:d.memos.map(m=>({ink:[],...m})),lists:d.lists||[]};
+      db.tasks.forEach(t=>{if(t.time&&!t.start){t.start=t.time;t.end=addMin(t.time,60)}delete t.time});
+      save();closeSheet();renderAll(true);alert("読み込みました")}}
   catch(err){alert("読み込めませんでした: "+err.message)}e.target.value=""});
 
-// ---------- go ----------
-render();
-// 日付が変わったら更新
-let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},60000);
-if("serviceWorker"in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+/* ================= start ================= */
+applyLayout();renderAll(true);save();
+let lastW=innerWidth;addEventListener("resize",()=>{if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;renderAll(true)}});
+setInterval(()=>{if(!document.querySelector(".dragging,.ghost-drag"))renderCalendarPanes()},60000);
+if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>
