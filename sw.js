@@ -1,6 +1,6 @@
 // オフライン対応: すぐに保存済みの画面を表示し、裏で最新版を取りにいく
 // 更新したら VERSION を変える
-const VERSION = "v4";
+const VERSION = "v5";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
