@@ -254,9 +254,7 @@ struct PencilCanvas: UIViewRepresentable {
 
         // ツールパレットはペンボタンを押したときだけ出す
         // （常に出していると、文字入力でキーボードが出なくなるため）
-        let picker = PKToolPicker()
-        picker.addObserver(canvas)
-        context.coordinator.picker = picker
+        // PKToolPicker はペンボタンを押したときに初めて作る
         return canvas
     }
 
@@ -269,10 +267,18 @@ struct PencilCanvas: UIViewRepresentable {
         co.applyPaper(paper, spacing)
         if co.toolsShown != showTools {
             co.toolsShown = showTools
-            co.picker?.setVisible(showTools, forFirstResponder: canvas)
             if showTools {
+                let picker = co.picker ?? PKToolPicker()
+                if co.picker == nil {
+                    picker.addObserver(canvas)
+                    co.picker = picker
+                }
+                picker.setVisible(true, forFirstResponder: canvas)
                 canvas.becomeFirstResponder()
-            } else {
+            } else if let picker = co.picker {
+                picker.setVisible(false, forFirstResponder: canvas)
+                picker.removeObserver(canvas)
+                co.picker = nil
                 canvas.resignFirstResponder()
             }
         }
