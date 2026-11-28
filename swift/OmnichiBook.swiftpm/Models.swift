@@ -204,10 +204,18 @@ struct Memo: Identifiable, Codable, Hashable {
     var pinned: Bool = false
     var updated: Double = nowMillis()
     var drawing: Data? = nil   // PencilKit の手書きデータ
+    var paper: String = "lined"   // blank 無地 / lined 罫線 / grid 方眼 / dots ドット
+    var spacing: Double = 32      // 罫線の幅・方眼のマスの大きさ（pt）
 
-    enum CodingKeys: String, CodingKey { case id, title, body, pinned, updated, drawing }
+    enum CodingKeys: String, CodingKey { case id, title, body, pinned, updated, drawing, paper, spacing }
 
-    init(id: String = UUID().uuidString) { self.id = id }
+    init(id: String = UUID().uuidString) {
+        self.id = id
+        let d = UserDefaults.standard
+        paper = d.string(forKey: "defaultPaper") ?? "lined"
+        let sp = d.double(forKey: "defaultSpacing")
+        spacing = sp > 0 ? sp : 32
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -217,6 +225,8 @@ struct Memo: Identifiable, Codable, Hashable {
         pinned = c.value(.pinned, false)
         updated = c.value(.updated, nowMillis())
         drawing = try? c.decodeIfPresent(Data.self, forKey: .drawing)
+        paper = c.text(.paper) ?? "lined"
+        spacing = c.value(.spacing, 32)
     }
 }
 
@@ -545,6 +555,17 @@ enum SheetKind: Identifiable {
     }
 }
 
+/// 左右それぞれの画面の状態（データは共通、表示は別々）
+final class PaneState: ObservableObject {
+    @Published var cursor = Date()
+    @Published var calMode: CalMode = .week
+    @Published var taskFilter: TaskFilter = .all
+    @Published var showDone = false
+    @Published var memoID: String? = nil
+    @Published var memoOpen = false
+    @Published var scrollTarget: Int? = nil
+}
+
 final class UIState: ObservableObject {
     @Published var left: PaneKind {
         didSet { UserDefaults.standard.set(left.rawValue, forKey: "paneLeft") }
@@ -555,14 +576,9 @@ final class UIState: ObservableObject {
     @Published var ratio: CGFloat {
         didSet { UserDefaults.standard.set(Double(ratio), forKey: "paneRatio") }
     }
-    @Published var cursor = Date()
-    @Published var calMode: CalMode = .week
-    @Published var taskFilter: TaskFilter = .all
-    @Published var showDone = false
-    @Published var memoID: String? = nil
-    @Published var memoOpen = false
+    @Published var leftPane = PaneState()
+    @Published var rightPane = PaneState()
     @Published var sheet: SheetKind? = nil
-    @Published var scrollTarget: Int? = nil
     @Published var flashID: String? = nil
     @Published var isNarrow = false
 
@@ -578,20 +594,37 @@ final class UIState: ObservableObject {
         let l = left
         left = right
         right = l
+        let lp = leftPane
+        leftPane = rightPane
+        rightPane = lp
         ratio = 1 - ratio
     }
 
-    /// タスクの↗を押したとき：カレンダーのその日・その時間へ
-    func jump(to t: TaskItem) {
+    /// タスクの↗を押したとき：もう片方（またはカレンダー表示中の画面）でその日・その時間へ
+    func jump(to t: TaskItem, from source: PaneState) {
         guard let d = DateUtil.date(t.due) else { return }
-        cursor = d
-        calMode = .week
+        let target: PaneState
         if isNarrow {
             left = .calendar
-        } else if left != .calendar && right != .calendar {
-            if left == .tasks { right = .calendar } else { left = .calendar }
+            target = leftPane
+        } else if left == .calendar && leftPane !== source {
+            target = leftPane
+        } else if right == .calendar && rightPane !== source {
+            target = rightPane
+        } else if left == .calendar {
+            target = leftPane
+        } else if right == .calendar {
+            target = rightPane
+        } else if leftPane === source {
+            right = .calendar
+            target = rightPane
+        } else {
+            left = .calendar
+            target = leftPane
         }
-        if let s = t.start { scrollTarget = DateUtil.toMin(s) }
+        target.cursor = d
+        if target.calMode == .month { target.calMode = .week }
+        if let s = t.start { target.scrollTarget = DateUtil.toMin(s) }
         flashID = "task:" + t.id
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
             if self?.flashID == "task:" + t.id { self?.flashID = nil }

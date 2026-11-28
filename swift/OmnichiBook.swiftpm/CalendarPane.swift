@@ -6,6 +6,7 @@ let gutterWidth: CGFloat = 46
 struct CalendarPane: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     @Binding var kind: PaneKind
 
     var body: some View {
@@ -14,13 +15,13 @@ struct CalendarPane: View {
                 HStack(spacing: 6) {
                     HStack(spacing: 0) {
                         Button { move(-1) } label: { Image(systemName: "chevron.left").frame(width: 30, height: 30) }
-                        Button("今日") { ui.cursor = Date() }.font(.system(size: 13)).frame(height: 30).padding(.horizontal, 4)
+                        Button("今日") { pane.cursor = Date() }.font(.system(size: 13)).frame(height: 30).padding(.horizontal, 4)
                         Button { move(1) } label: { Image(systemName: "chevron.right").frame(width: 30, height: 30) }
                     }
                     .buttonStyle(.plain)
                     .background(Capsule().fill(Color(.tertiarySystemFill)))
 
-                    Picker("", selection: $ui.calMode) {
+                    Picker("", selection: $pane.calMode) {
                         Text("日").tag(CalMode.day)
                         Text("週").tag(CalMode.week)
                         Text("月").tag(CalMode.month)
@@ -31,9 +32,9 @@ struct CalendarPane: View {
                     Button {
                         let now = Calendar.current.dateComponents([.hour, .minute], from: Date())
                         let m = ((now.hour ?? 9) * 60 + (now.minute ?? 0) + 29) / 30 * 30
-                        let sameDay = DateUtil.ymd(ui.cursor) == DateUtil.today()
-                        let sameWeek = DateUtil.weekStart(ui.cursor) == DateUtil.weekStart(Date())
-                        let date = (ui.calMode == .week && sameWeek) || sameDay ? Date() : ui.cursor
+                        let sameDay = DateUtil.ymd(pane.cursor) == DateUtil.today()
+                        let sameWeek = DateUtil.weekStart(pane.cursor) == DateUtil.weekStart(Date())
+                        let date = (pane.calMode == .week && sameWeek) || sameDay ? Date() : pane.cursor
                         ui.sheet = .event(EventItem(date: DateUtil.ymd(date), start: DateUtil.fromMin(m)), true)
                     } label: { CircleIcon(systemName: "plus") }
                     .buttonStyle(.plain)
@@ -42,11 +43,11 @@ struct CalendarPane: View {
 
             titleRow
 
-            switch ui.calMode {
+            switch pane.calMode {
             case .day:
-                TimeGrid(days: [Calendar.current.startOfDay(for: ui.cursor)])
+                TimeGrid(days: [Calendar.current.startOfDay(for: pane.cursor)])
             case .week:
-                let ws = DateUtil.weekStart(ui.cursor)
+                let ws = DateUtil.weekStart(pane.cursor)
                 TimeGrid(days: (0..<7).map { DateUtil.addDays(ws, $0) })
             case .month:
                 MonthScrollView()
@@ -56,22 +57,22 @@ struct CalendarPane: View {
 
     private func move(_ n: Int) {
         withAnimation {
-            switch ui.calMode {
-            case .day: ui.cursor = DateUtil.addDays(ui.cursor, n)
-            case .week: ui.cursor = DateUtil.addDays(ui.cursor, 7 * n)
-            case .month: ui.cursor = DateUtil.addMonths(DateUtil.firstOfMonth(ui.cursor), n)
+            switch pane.calMode {
+            case .day: pane.cursor = DateUtil.addDays(pane.cursor, n)
+            case .week: pane.cursor = DateUtil.addDays(pane.cursor, 7 * n)
+            case .month: pane.cursor = DateUtil.addMonths(DateUtil.firstOfMonth(pane.cursor), n)
             }
         }
     }
 
     private var titleRow: some View {
-        let base = ui.calMode == .week ? DateUtil.weekStart(ui.cursor) : ui.cursor
+        let base = pane.calMode == .week ? DateUtil.weekStart(pane.cursor) : pane.cursor
         let subtitle: String
-        switch ui.calMode {
+        switch pane.calMode {
         case .day:
-            subtitle = "\(DateUtil.md(ui.cursor))(\(DateUtil.dow(ui.cursor)))" + (Holidays.name(ui.cursor).map { "  \($0)" } ?? "")
+            subtitle = "\(DateUtil.md(pane.cursor))(\(DateUtil.dow(pane.cursor)))" + (Holidays.name(pane.cursor).map { "  \($0)" } ?? "")
         case .week:
-            let ws = DateUtil.weekStart(ui.cursor)
+            let ws = DateUtil.weekStart(pane.cursor)
             subtitle = "\(DateUtil.md(ws)) — \(DateUtil.md(DateUtil.addDays(ws, 6)))"
         case .month:
             subtitle = ""
@@ -99,6 +100,7 @@ struct CalendarPane: View {
 
 struct TimeGrid: View {
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     let days: [Date]
 
     var body: some View {
@@ -149,10 +151,10 @@ struct TimeGrid: View {
                 .onAppear {
                     DispatchQueue.main.async { proxy.scrollTo("h7", anchor: .top) }
                 }
-                .onChange(of: ui.scrollTarget) { _, target in
+                .onChange(of: pane.scrollTarget) { _, target in
                     guard let m = target else { return }
                     withAnimation { proxy.scrollTo("h\(max(0, m / 60 - 1))", anchor: .top) }
-                    ui.scrollTarget = nil
+                    pane.scrollTarget = nil
                 }
             }
         }
@@ -161,6 +163,7 @@ struct TimeGrid: View {
 
 struct DayHeader: View {
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     let date: Date
     let isToday: Bool
 
@@ -184,8 +187,8 @@ struct DayHeader: View {
         .padding(.bottom, 3)
         .contentShape(Rectangle())
         .onTapGesture {
-            ui.cursor = date
-            ui.calMode = .day
+            pane.cursor = date
+            pane.calMode = .day
         }
     }
 }
@@ -208,7 +211,7 @@ struct AllDayCell: View {
         .frame(maxWidth: .infinity, minHeight: 26, alignment: .topLeading)
         .padding(2)
         .background(targeted ? Color.green.opacity(0.15) : Color.clear)
-        .overlay(alignment: .leading) { Rectangle().fill(Color.gray.opacity(0.15)).frame(width: 0.5) }
+        .overlay(alignment: .leading) { Rectangle().fill(Color.gray.opacity(0.4)).frame(width: 0.5) }
         .contentShape(Rectangle())
         .onTapGesture {
             ui.sheet = .event(EventItem(date: date, allDay: true), true)
@@ -254,11 +257,12 @@ struct DayColumn: View {
                     ForEach(0..<24, id: \.self) { _ in
                         Rectangle().fill(Color.clear)
                             .frame(height: hourHeight)
-                            .overlay(alignment: .top) { Rectangle().fill(Color.gray.opacity(0.15)).frame(height: 0.5) }
+                            .overlay(alignment: .top) { Rectangle().fill(Color.gray.opacity(0.45)).frame(height: 0.8) }
+                            .overlay { Rectangle().fill(Color.gray.opacity(0.15)).frame(height: 0.5) }
                     }
                 }
                 .background(isToday ? Color.red.opacity(0.03) : (targeted ? Color.green.opacity(0.08) : Color.clear))
-                Rectangle().fill(Color.gray.opacity(0.15)).frame(width: 0.5, height: hourHeight * 24)
+                Rectangle().fill(Color.gray.opacity(0.45)).frame(width: 0.8, height: hourHeight * 24)
 
                 // 予定とタスク
                 ForEach(items) { item in
@@ -344,6 +348,7 @@ func openItem(_ ref: String, store: Store, ui: UIState) {
 
 struct MonthScrollView: View {
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     @State private var months: [Date] = []
     @State private var position: Date? = nil
 
@@ -357,7 +362,7 @@ struct MonthScrollView: View {
             HStack(spacing: 3) {
                 ForEach(Array(DateUtil.dowNames.enumerated()), id: \.offset) { i, d in
                     Text(d).font(.system(size: 11))
-                        .foregroundStyle(i == 0 ? Color.red : (i == 6 ? Color.blue : Color.secondary))
+                        .foregroundStyle(i == 0 ? Color.red : (i == 6 ? Color.blue : Color.primary))
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -377,14 +382,14 @@ struct MonthScrollView: View {
             .scrollPosition(id: $position, anchor: .top)
         }
         .onAppear {
-            build(around: ui.cursor)
-            position = DateUtil.firstOfMonth(ui.cursor)
+            build(around: pane.cursor)
+            position = DateUtil.firstOfMonth(pane.cursor)
         }
         .onChange(of: position) { _, p in
             guard let p = p else { return }
-            if DateUtil.firstOfMonth(ui.cursor) != p { ui.cursor = p }
+            if DateUtil.firstOfMonth(pane.cursor) != p { pane.cursor = p }
         }
-        .onChange(of: ui.cursor) { _, c in
+        .onChange(of: pane.cursor) { _, c in
             let target = DateUtil.firstOfMonth(c)
             guard position != target else { return }
             if !months.contains(target) { build(around: target) }
@@ -431,6 +436,7 @@ struct MonthBlock: View {
 struct MonthCell: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     let date: Date
     let isToday: Bool
     @State private var targeted = false
@@ -443,13 +449,13 @@ struct MonthCell: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 3) {
                 Text("\(DateUtil.day(date))")
-                    .font(.system(size: 12, weight: isToday ? .bold : .regular))
+                    .font(.system(size: 14, weight: isToday ? .bold : .medium))
                     .foregroundStyle(isToday ? Color.white : (red ? Color.red : Color.primary))
                     .frame(width: 22, height: 22)
                     .background(Circle().fill(isToday ? Color.red : Color.clear))
                     .onTapGesture {
-                        ui.cursor = date
-                        ui.calMode = .day
+                        pane.cursor = date
+                        pane.calMode = .day
                     }
                 if let h = holiday {
                     Text(h).font(.system(size: 9)).foregroundStyle(Color.red).lineLimit(1).minimumScaleFactor(0.7)
@@ -467,7 +473,8 @@ struct MonthCell: View {
         }
         .padding(3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(targeted ? Color.green.opacity(0.15) : Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(targeted ? Color.green.opacity(0.15) : Color(.systemBackground)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(isToday ? Color.red.opacity(0.6) : Color.gray.opacity(0.35), lineWidth: isToday ? 1.5 : 0.8))
         .contentShape(Rectangle())
         .onTapGesture {
             ui.sheet = .event(EventItem(date: key, allDay: false), true)

@@ -12,12 +12,18 @@ struct ContentView: View {
             Group {
                 if narrow {
                     PaneContainer(kind: $ui.left)
+                        .environmentObject(ui.leftPane)
+                        .id(ObjectIdentifier(ui.leftPane))
                 } else {
                     HStack(spacing: 0) {
                         PaneContainer(kind: $ui.left)
+                            .environmentObject(ui.leftPane)
+                            .id(ObjectIdentifier(ui.leftPane))
                             .frame(width: max(220, (geo.size.width - 22) * ui.ratio))
                         divider(totalWidth: geo.size.width, originX: geo.frame(in: .global).minX)
                         PaneContainer(kind: $ui.right)
+                            .environmentObject(ui.rightPane)
+                            .id(ObjectIdentifier(ui.rightPane))
                     }
                 }
             }
@@ -25,6 +31,7 @@ struct ContentView: View {
             .onChange(of: narrow) { _, newValue in ui.isNarrow = newValue }
         }
         .background(Color(.systemGroupedBackground))
+        .environment(\.locale, Locale(identifier: "ja_JP"))
         .sheet(item: $ui.sheet) { sheet in
             Group {
                 switch sheet {
@@ -35,6 +42,7 @@ struct ContentView: View {
             }
             .environmentObject(store)
             .environmentObject(ui)
+            .environment(\.locale, Locale(identifier: "ja_JP"))
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { store.saveNow() }

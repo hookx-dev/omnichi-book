@@ -4,10 +4,11 @@ import PencilKit
 struct MemoPane: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     @Binding var kind: PaneKind
 
     private var openID: String? {
-        guard ui.memoOpen, let id = ui.memoID, store.data.memos.contains(where: { $0.id == id }) else { return nil }
+        guard pane.memoOpen, let id = pane.memoID, store.data.memos.contains(where: { $0.id == id }) else { return nil }
         return id
     }
 
@@ -16,11 +17,11 @@ struct MemoPane: View {
             PaneHeader(kind: $kind) {
                 HStack(spacing: 6) {
                     if openID != nil {
-                        Button { ui.memoOpen = false } label: { CircleIcon(systemName: "list.bullet") }
+                        Button { pane.memoOpen = false } label: { CircleIcon(systemName: "list.bullet") }
                     }
                     Button {
-                        ui.memoID = store.newMemo()
-                        ui.memoOpen = true
+                        pane.memoID = store.newMemo()
+                        pane.memoOpen = true
                     } label: { CircleIcon(systemName: "square.and.pencil") }
                 }
                 .buttonStyle(.plain)
@@ -39,6 +40,7 @@ struct MemoPane: View {
 struct MemoList: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     @State private var query = ""
 
     private var memos: [Memo] {
@@ -58,8 +60,8 @@ struct MemoList: View {
             List {
                 ForEach(memos) { m in
                     Button {
-                        ui.memoID = m.id
-                        ui.memoOpen = true
+                        pane.memoID = m.id
+                        pane.memoOpen = true
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text((m.pinned ? "📌 " : "") + (m.title.isEmpty ? "無題のメモ" : m.title))
@@ -91,8 +93,8 @@ struct MemoList: View {
                         Text(query.isEmpty ? "メモはまだありません" : "見つかりません").foregroundStyle(Color.secondary)
                         if query.isEmpty {
                             Button("新しいメモを作る") {
-                                ui.memoID = store.newMemo()
-                                ui.memoOpen = true
+                                pane.memoID = store.newMemo()
+                                pane.memoOpen = true
                             }
                             .buttonStyle(.borderedProminent)
                         }
@@ -119,90 +121,158 @@ struct MemoList: View {
 struct MemoEditor: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     let memoID: String
     @State private var confirmDelete = false
+    @State private var showText = false
+    @State private var focusToken = 0
+    @AppStorage("fingerDraw") private var fingerDraw = false
+
+    private let spacings: [Double] = [16, 20, 24, 28, 32, 40, 48, 60, 80]
 
     var body: some View {
         let memo = store.memoBinding(memoID)
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: 14) {
                 TextField("タイトル", text: memo.title)
                     .font(.system(size: 22, weight: .light))
+
+                // ペン（ツールパレットを出す）
+                Button { focusToken += 1 } label: { Image(systemName: "pencil.tip.crop.circle") }
+                    .help("ペンのツールを表示")
+                // 指でも描く
+                Button { fingerDraw.toggle() } label: {
+                    Image(systemName: fingerDraw ? "hand.draw.fill" : "hand.draw")
+                }
+                .help(fingerDraw ? "指でも描く（オン）" : "指でも描く（オフ）")
+                // 用紙
+                Menu {
+                    Picker("用紙", selection: memo.paper) {
+                        Label("無地", systemImage: "square").tag("blank")
+                        Label("罫線", systemImage: "line.3.horizontal").tag("lined")
+                        Label("方眼", systemImage: "squareshape.split.3x3").tag("grid")
+                        Label("ドット", systemImage: "circle.grid.3x3").tag("dots")
+                    }
+                    .pickerStyle(.menu)
+                    Picker("罫線の幅・マスの大きさ", selection: memo.spacing) {
+                        ForEach(spacings, id: \.self) { v in
+                            Text("\(Int(v)) pt").tag(v)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    Button {
+                        UserDefaults.standard.set(memo.wrappedValue.paper, forKey: "defaultPaper")
+                        UserDefaults.standard.set(memo.wrappedValue.spacing, forKey: "defaultSpacing")
+                    } label: { Label("この用紙を新しいメモの標準にする", systemImage: "star") }
+                } label: {
+                    Image(systemName: "doc.plaintext")
+                }
+                // テキスト欄
+                Button { withAnimation { showText.toggle() } } label: {
+                    Image(systemName: showText ? "text.alignleft" : "character.cursor.ibeam")
+                }
+                .help("テキスト欄の表示")
                 Button {
                     memo.wrappedValue.pinned.toggle()
                 } label: {
                     Image(systemName: memo.wrappedValue.pinned ? "pin.fill" : "pin")
                 }
-                .buttonStyle(.borderless)
                 Button(role: .destructive) {
                     confirmDelete = true
                 } label: {
                     Image(systemName: "trash")
                 }
-                .buttonStyle(.borderless)
             }
+            .buttonStyle(.borderless)
+            .font(.system(size: 17))
             .padding(.horizontal, 18)
-            .padding(.bottom, 4)
+            .padding(.bottom, 6)
 
-            ZStack(alignment: .topLeading) {
-                if memo.wrappedValue.body.isEmpty {
-                    Text("テキストでメモ…（ペンシルで書けば文字になります）")
-                        .foregroundStyle(Color.secondary.opacity(0.7))
-                        .padding(.horizontal, 18)
-                        .padding(.top, 8)
-                        .allowsHitTesting(false)
+            if showText {
+                ZStack(alignment: .topLeading) {
+                    if memo.wrappedValue.body.isEmpty {
+                        Text("テキストでメモ…（ペンシルで書けば文字になります）")
+                            .foregroundStyle(Color.secondary.opacity(0.7))
+                            .padding(.horizontal, 18)
+                            .padding(.top, 8)
+                            .allowsHitTesting(false)
+                    }
+                    TextEditor(text: memo.body)
+                        .scrollContentBackground(.hidden)
+                        .padding(.horizontal, 13)
                 }
-                TextEditor(text: memo.body)
-                    .scrollContentBackground(.hidden)
-                    .padding(.horizontal, 13)
+                .frame(height: 120)
+                Divider()
             }
-            .frame(height: 110)
 
-            Divider().padding(.horizontal, 14)
-
-            PencilCanvas(drawing: memo.drawing, memoID: memoID)
+            PencilCanvas(drawing: memo.drawing,
+                         memoID: memoID,
+                         paper: memo.wrappedValue.paper,
+                         spacing: CGFloat(memo.wrappedValue.spacing),
+                         fingerDraw: fingerDraw,
+                         focusToken: focusToken)
         }
+        .onAppear { showText = !memo.wrappedValue.body.isEmpty }
         .confirmationDialog("このメモを削除しますか？", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("削除", role: .destructive) {
                 store.deleteMemo(memoID)
-                ui.memoID = nil
-                ui.memoOpen = false
+                pane.memoID = nil
+                pane.memoOpen = false
             }
         }
     }
 }
 
-/// Apple純正の手書き（PencilKit）。ツールパレットもそのまま使えます
+/// Apple純正の手書き（PencilKit）。用紙（無地・罫線・方眼・ドット）つき
 struct PencilCanvas: UIViewRepresentable {
     @Binding var drawing: Data?
     let memoID: String
+    let paper: String
+    let spacing: CGFloat
+    let fingerDraw: Bool
+    let focusToken: Int
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> PKCanvasView {
         let canvas = PKCanvasView()
-        canvas.drawingPolicy = .default   // ペンシルで描く・指でスクロール（パレットで変更可）
+        canvas.overrideUserInterfaceStyle = .light   // 紙は白で統一
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
         canvas.alwaysBounceVertical = true
+        canvas.drawingPolicy = fingerDraw ? .anyInput : .pencilOnly
         canvas.delegate = context.coordinator
-        canvas.tool = PKInkingTool(.pen, color: .label, width: 3)
+        canvas.tool = PKInkingTool(.pen, color: .black, width: 3)
+
+        let paperView = UIView()
+        paperView.isUserInteractionEnabled = false
+        canvas.insertSubview(paperView, at: 0)
+        context.coordinator.paperView = paperView
+        context.coordinator.applyPaper(paper, spacing)
+
         context.coordinator.load(into: canvas, data: drawing, id: memoID)
 
         let picker = PKToolPicker()
         picker.setVisible(true, forFirstResponder: canvas)
         picker.addObserver(canvas)
         context.coordinator.picker = picker
-        DispatchQueue.main.async { canvas.becomeFirstResponder() }
+        context.coordinator.lastToken = focusToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { canvas.becomeFirstResponder() }
         return canvas
     }
 
     func updateUIView(_ canvas: PKCanvasView, context: Context) {
-        context.coordinator.parent = self
-        if context.coordinator.loadedID != memoID {
-            context.coordinator.load(into: canvas, data: drawing, id: memoID)
+        let co = context.coordinator
+        co.parent = self
+        if co.loadedID != memoID { co.load(into: canvas, data: drawing, id: memoID) }
+        let policy: PKCanvasViewDrawingPolicy = fingerDraw ? .anyInput : .pencilOnly
+        if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
+        co.applyPaper(paper, spacing)
+        if co.lastToken != focusToken {
+            co.lastToken = focusToken
+            canvas.becomeFirstResponder()
         }
-        context.coordinator.fitContent(canvas)
+        co.fitContent(canvas)
     }
 
     static func dismantleUIView(_ canvas: PKCanvasView, coordinator: Coordinator) {
@@ -213,7 +283,10 @@ struct PencilCanvas: UIViewRepresentable {
     final class Coordinator: NSObject, PKCanvasViewDelegate {
         var parent: PencilCanvas
         var picker: PKToolPicker?
+        var paperView: UIView?
         var loadedID: String?
+        var lastToken = 0
+        private var paperKey = ""
         private var isLoading = false
 
         init(_ parent: PencilCanvas) { self.parent = parent }
@@ -230,13 +303,51 @@ struct PencilCanvas: UIViewRepresentable {
             fitContent(canvas)
         }
 
-        /// 下に書き足せるよう、書いた分より少し大きくスクロールできるようにする
+        /// 用紙の模様（小さな画像をタイル状に並べるので軽い）
+        func applyPaper(_ style: String, _ spacing: CGFloat) {
+            let key = "\(style)-\(spacing)"
+            guard key != paperKey, let view = paperView else { return }
+            paperKey = key
+            let s = max(8, spacing)
+            let lineColor = UIColor(white: 0.78, alpha: 1)
+            if style == "blank" {
+                view.backgroundColor = .white
+                return
+            }
+            let size = CGSize(width: s, height: s)
+            let image = UIGraphicsImageRenderer(size: size).image { ctx in
+                UIColor.white.setFill()
+                ctx.fill(CGRect(origin: .zero, size: size))
+                lineColor.setStroke()
+                lineColor.setFill()
+                let path = UIBezierPath()
+                path.lineWidth = 0.7
+                switch style {
+                case "grid":
+                    path.move(to: CGPoint(x: 0, y: s - 0.35)); path.addLine(to: CGPoint(x: s, y: s - 0.35))
+                    path.move(to: CGPoint(x: s - 0.35, y: 0)); path.addLine(to: CGPoint(x: s - 0.35, y: s))
+                    path.stroke()
+                case "dots":
+                    UIBezierPath(ovalIn: CGRect(x: s / 2 - 1.2, y: s / 2 - 1.2, width: 2.4, height: 2.4)).fill()
+                default: // lined
+                    path.move(to: CGPoint(x: 0, y: s - 0.35)); path.addLine(to: CGPoint(x: s, y: s - 0.35))
+                    path.stroke()
+                }
+            }
+            view.backgroundColor = UIColor(patternImage: image)
+        }
+
+        /// 下に書き足せるよう、書いた分より大きくスクロールできるようにする
         func fitContent(_ canvas: PKCanvasView) {
             let w = canvas.bounds.width
             guard w > 0 else { return }
-            let h = max(canvas.bounds.height * 1.5, canvas.drawing.bounds.maxY + 500)
+            let h = max(canvas.bounds.height * 1.5, canvas.drawing.bounds.maxY + 600)
             if abs(canvas.contentSize.height - h) > 1 || abs(canvas.contentSize.width - w) > 1 {
                 canvas.contentSize = CGSize(width: w, height: h)
+            }
+            if let p = paperView {
+                p.frame = CGRect(x: 0, y: 0, width: w, height: max(h, canvas.bounds.height))
+                canvas.sendSubviewToBack(p)
             }
         }
 
@@ -244,6 +355,10 @@ struct PencilCanvas: UIViewRepresentable {
             guard !isLoading else { return }
             parent.drawing = canvasView.drawing.dataRepresentation()
             fitContent(canvasView)
+        }
+
+        func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
+            if !canvasView.isFirstResponder { canvasView.becomeFirstResponder() }
         }
     }
 }

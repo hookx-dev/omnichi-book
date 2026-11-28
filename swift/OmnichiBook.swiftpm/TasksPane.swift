@@ -3,6 +3,7 @@ import SwiftUI
 struct TasksPane: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     @Binding var kind: PaneKind
     @State private var query = ""
     @State private var newTitles: [String: String] = [:]
@@ -14,7 +15,7 @@ struct TasksPane: View {
     private var openTasks: [TaskItem] {
         let t = DateUtil.today()
         var arr = store.data.tasks.filter { !$0.done }
-        switch ui.taskFilter {
+        switch pane.taskFilter {
         case .all: break
         case .today: arr = arr.filter { ($0.due ?? "9999") <= t }
         case .unscheduled: arr = arr.filter { !$0.isScheduled }
@@ -50,7 +51,7 @@ struct TasksPane: View {
             }
             PaneTitle(small: "TASKS", big: "タスク")
             HStack(spacing: 8) {
-                Picker("", selection: $ui.taskFilter) {
+                Picker("", selection: $pane.taskFilter) {
                     ForEach(TaskFilter.allCases) { f in Text(f.label).tag(f) }
                 }
                 .pickerStyle(.segmented)
@@ -127,7 +128,7 @@ struct TasksPane: View {
                     }
                 }
 
-                if ui.showDone {
+                if pane.showDone {
                     Section {
                         ForEach(doneTasks) { t in TaskRow(task: t) }
                         if !doneTasks.isEmpty {
@@ -167,7 +168,7 @@ struct TasksPane: View {
                 Text("タスクを長押ししてカレンダーへドラッグ")
                     .font(.system(size: 11)).foregroundStyle(Color.secondary)
                 Spacer()
-                Button("完了済み \(doneTasks.count) \(ui.showDone ? "▴" : "›")") { ui.showDone.toggle() }
+                Button("完了済み \(doneTasks.count) \(pane.showDone ? "▴" : "›")") { pane.showDone.toggle() }
                     .font(.system(size: 12))
                     .foregroundStyle(Color.secondary)
                 Button { ui.sheet = .settings } label: { Image(systemName: "gearshape") }
@@ -181,7 +182,7 @@ struct TasksPane: View {
     private func addTask(to listName: String) {
         let title = (newTitles[listName] ?? "").trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else { return }
-        let due: String? = ui.taskFilter == .today ? DateUtil.today() : nil
+        let due: String? = pane.taskFilter == .today ? DateUtil.today() : nil
         store.upsert(TaskItem(title: title, list: listName, due: due))
         newTitles[listName] = ""
     }
@@ -190,6 +191,7 @@ struct TasksPane: View {
 struct TaskRow: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
+    @EnvironmentObject var pane: PaneState
     let task: TaskItem
 
     private var prioColor: Color {
@@ -235,7 +237,7 @@ struct TaskRow: View {
             Spacer(minLength: 4)
             if task.due != nil {
                 Button {
-                    ui.jump(to: task)
+                    ui.jump(to: task, from: pane)
                 } label: {
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 14, weight: .semibold))
