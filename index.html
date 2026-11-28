@@ -22,6 +22,8 @@
   --accent:#8b85ff;--accent-soft:#2a2850;--green:#4cc36b;--green-soft:#1f3527;--seg:#24252e;--shadow:none}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+button:active,.tb:active,.addrow:active{opacity:.55}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);overflow:hidden;overscroll-behavior:none;
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;font-size:15px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -192,7 +194,12 @@ if(!db){ // 旧バージョン（マイ手帳）からの引き継ぎ
   }
 }
 db.tasks??=[];db.events??=[];db.memos??=[];db.lists??=[];
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("保存できませんでした（容量不足の可能性）: "+e.message)}}
+// 保存は少し間をおいてまとめて行う（入力中に毎回保存すると重くなるため）
+let saveTimer=null;
+function saveNow(){clearTimeout(saveTimer);saveTimer=null;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("保存できませんでした（容量不足の可能性）: "+e.message)}}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,400)}
+addEventListener("pagehide",()=>{if(saveTimer)saveNow()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&saveTimer)saveNow()});
 let ui=Object.assign({panes:[{view:"calendar"},{view:"tasks"}],ratio:.62,calMode:"week",cursor:null,taskFilter:"all",showDone:false,penOnly:true,penColor:"#1d1f2b",penSize:2.4},loadJSON(UIKEY)||{});
 function saveUI(){try{localStorage.setItem(UIKEY,JSON.stringify(ui))}catch(e){}}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
@@ -429,13 +436,15 @@ function startTaskDrag(e,id){
   const x=db.tasks.find(t=>t.id===id);const g=e.currentTarget;g.setPointerCapture(e.pointerId);
   const ghost=document.createElement("div");ghost.className="ghost-drag";ghost.textContent=x.title;document.body.appendChild(ghost);
   let pv=null,hi=null,target=null;
+  const pvEl=document.createElement("div");pvEl.className="droppv";
   const clear=()=>{if(pv){pv.remove();pv=null}if(hi){hi.classList.remove("drophi");hi=null}};
-  const mv=ev=>{ghost.style.left=(ev.clientX+12)+"px";ghost.style.top=(ev.clientY-18)+"px";
+  ghost.style.left="0px";ghost.style.top="0px";
+  const mv=ev=>{ghost.style.transform=`translate(${ev.clientX+12}px,${ev.clientY-18}px)`;
     clear();target=null;const el=document.elementFromPoint(ev.clientX,ev.clientY);if(!el)return;
     const col=el.closest(".daycol");
     if(col){const r=col.getBoundingClientRect();const m=Math.max(0,Math.min(1380,Math.round(((ev.clientY-r.top)/HOUR*60-15)/15)*15));
       const dur=isSched(x)?Math.max(toMin(x.end)-toMin(x.start),15):60;
-      pv=document.createElement("div");pv.className="droppv";pv.style.top=(m/60*HOUR)+"px";pv.style.height=(Math.min(dur,1439-m)/60*HOUR-2)+"px";pv.textContent=fromMin(m)+" – "+fromMin(m+dur);col.appendChild(pv);
+      pv=pvEl;pv.style.top=(m/60*HOUR)+"px";pv.style.height=(Math.min(dur,1439-m)/60*HOUR-2)+"px";pv.textContent=fromMin(m)+" – "+fromMin(m+dur);col.appendChild(pv);
       target={type:"time",date:col.dataset.date,start:fromMin(m),end:fromMin(Math.min(m+dur,1439))};
       autoScroll(col.closest(".wk-body"),ev.clientY);return}
     const ad=el.closest("[data-allday]");if(ad){hi=ad;hi.classList.add("drophi");target={type:"date",date:ad.dataset.allday};return}
@@ -522,8 +531,10 @@ function setupInk(cv,m,getTool){
     cur={c,w:Math.round(w*10)/10,p:pt(e)};});
   cv.addEventListener("pointermove",e=>{if(!cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
     if(cur.eraser){evs.forEach(ev=>erase(pt(ev)));return}
-    for(const ev of evs){const[x,y]=pt(ev);const p=cur.p;if(Math.hypot(x-p[p.length-2],y-p[p.length-1])>1.2)p.push(x,y)}
-    draw();strokePath(cur)});
+    ctx.strokeStyle=cur.c;ctx.lineWidth=cur.w;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();
+    const p=cur.p;ctx.moveTo(p[p.length-2],p[p.length-1]);let added=false;
+    for(const ev of evs){const[x,y]=pt(ev);if(Math.hypot(x-p[p.length-2],y-p[p.length-1])>1.2){p.push(x,y);ctx.lineTo(x,y);added=true}}
+    if(added)ctx.stroke()});
   const end=()=>{if(!cur)return;if(!cur.eraser){m.ink.push(cur);m.updated=Date.now();save()}else if(erased){m.updated=Date.now();save()}else hist.pop();cur=null;draw()};
   cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
   function erase([x,y]){const R=10;const before=m.ink.length;m.ink=m.ink.filter(s=>{for(let k=0;k<s.p.length;k+=2)if(Math.hypot(s.p[k]-x,s.p[k+1]-y)<R+s.w)return false;return true});if(m.ink.length!==before){erased=true;draw()}}
