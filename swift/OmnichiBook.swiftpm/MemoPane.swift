@@ -5,42 +5,114 @@ struct MemoPane: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
     @Binding var kind: PaneKind
-    @State private var showList = false
 
-    private var currentID: String? {
-        if let id = ui.memoID, store.data.memos.contains(where: { $0.id == id }) { return id }
-        return store.data.memos.max(by: { $0.updated < $1.updated })?.id
+    private var openID: String? {
+        guard ui.memoOpen, let id = ui.memoID, store.data.memos.contains(where: { $0.id == id }) else { return nil }
+        return id
     }
 
     var body: some View {
         VStack(spacing: 0) {
             PaneHeader(kind: $kind) {
                 HStack(spacing: 6) {
-                    Button { showList = true } label: { CircleIcon(systemName: "list.bullet") }
-                    Button { ui.memoID = store.newMemo() } label: { CircleIcon(systemName: "square.and.pencil") }
+                    if openID != nil {
+                        Button { ui.memoOpen = false } label: { CircleIcon(systemName: "list.bullet") }
+                    }
+                    Button {
+                        ui.memoID = store.newMemo()
+                        ui.memoOpen = true
+                    } label: { CircleIcon(systemName: "square.and.pencil") }
                 }
                 .buttonStyle(.plain)
             }
-            if let id = currentID {
+            if let id = openID {
                 MemoEditor(memoID: id)
                     .id(id)
             } else {
-                Spacer()
-                VStack(spacing: 12) {
-                    Text("メモはまだありません").foregroundStyle(Color.secondary)
-                    Button("新しいメモを作る") { ui.memoID = store.newMemo() }
-                        .buttonStyle(.borderedProminent)
+                MemoList()
+            }
+        }
+    }
+}
+
+/// たまっていくメモの一覧
+struct MemoList: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var ui: UIState
+    @State private var query = ""
+
+    private var memos: [Memo] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return store.data.memos
+            .filter { q.isEmpty || ($0.title + " " + $0.body).lowercased().contains(q) }
+            .sorted { ($0.pinned ? 1 : 0, $0.updated) > ($1.pinned ? 1 : 0, $1.updated) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PaneTitle(small: "MEMO", big: "メモ")
+            TextField("メモを検索", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 6)
+            List {
+                ForEach(memos) { m in
+                    Button {
+                        ui.memoID = m.id
+                        ui.memoOpen = true
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text((m.pinned ? "📌 " : "") + (m.title.isEmpty ? "無題のメモ" : m.title))
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(Color.primary)
+                            Text(subtitle(m))
+                                .font(.system(size: 12))
+                                .foregroundStyle(Color.secondary)
+                                .lineLimit(2)
+                        }
+                        .padding(.vertical, 3)
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) { store.deleteMemo(m.id) } label: { Label("削除", systemImage: "trash") }
+                    }
+                    .swipeActions(edge: .leading) {
+                        Button {
+                            let b = store.memoBinding(m.id)
+                            b.wrappedValue.pinned.toggle()
+                        } label: { Label(m.pinned ? "ピン解除" : "ピン留め", systemImage: "pin") }
+                        .tint(.orange)
+                    }
                 }
-                Spacer()
             }
-        }
-        .sheet(isPresented: $showList) {
-            MemoListView(selected: currentID) { id in
-                ui.memoID = id
-                showList = false
+            .listStyle(.plain)
+            .overlay {
+                if memos.isEmpty {
+                    VStack(spacing: 12) {
+                        Text(query.isEmpty ? "メモはまだありません" : "見つかりません").foregroundStyle(Color.secondary)
+                        if query.isEmpty {
+                            Button("新しいメモを作る") {
+                                ui.memoID = store.newMemo()
+                                ui.memoOpen = true
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                    }
+                }
             }
-            .environmentObject(store)
+            Text("\(store.data.memos.count)件のメモ　左右にスワイプでピン留め・削除")
+                .font(.system(size: 11))
+                .foregroundStyle(Color.secondary)
+                .padding(.vertical, 8)
         }
+    }
+
+    private func subtitle(_ m: Memo) -> String {
+        let date = Date(timeIntervalSince1970: m.updated / 1000)
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ja_JP")
+        f.dateFormat = "M/d HH:mm"
+        let text = m.body.replacingOccurrences(of: "\n", with: " ")
+        return f.string(from: date) + "  " + (text.isEmpty ? (m.drawing == nil ? "" : "✍️ 手書き") : text)
     }
 }
 
@@ -94,6 +166,7 @@ struct MemoEditor: View {
             Button("削除", role: .destructive) {
                 store.deleteMemo(memoID)
                 ui.memoID = nil
+                ui.memoOpen = false
             }
         }
     }
@@ -172,71 +245,5 @@ struct PencilCanvas: UIViewRepresentable {
             parent.drawing = canvasView.drawing.dataRepresentation()
             fitContent(canvasView)
         }
-    }
-}
-
-struct MemoListView: View {
-    @EnvironmentObject var store: Store
-    @Environment(\.dismiss) private var dismiss
-    let selected: String?
-    let onSelect: (String) -> Void
-    @State private var query = ""
-
-    private var memos: [Memo] {
-        let q = query.lowercased()
-        return store.data.memos
-            .filter { q.isEmpty || ($0.title + " " + $0.body).lowercased().contains(q) }
-            .sorted { ($0.pinned ? 1 : 0, $0.updated) > ($1.pinned ? 1 : 0, $1.updated) }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(memos) { m in
-                    Button {
-                        onSelect(m.id)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text((m.pinned ? "📌 " : "") + (m.title.isEmpty ? "無題のメモ" : m.title))
-                                .font(.headline)
-                                .foregroundStyle(Color.primary)
-                            Text(subtitle(m))
-                                .font(.caption)
-                                .foregroundStyle(Color.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    .listRowBackground(m.id == selected ? Color.accentColor.opacity(0.12) : Color(.secondarySystemGroupedBackground))
-                }
-                .onDelete { idx in
-                    for i in idx { store.deleteMemo(memos[i].id) }
-                }
-            }
-            .overlay {
-                if memos.isEmpty {
-                    Text(query.isEmpty ? "メモはまだありません" : "見つかりません").foregroundStyle(Color.secondary)
-                }
-            }
-            .searchable(text: $query, prompt: "メモを検索")
-            .navigationTitle("メモ一覧")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("閉じる") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        onSelect(store.newMemo())
-                    } label: { Image(systemName: "square.and.pencil") }
-                }
-            }
-        }
-    }
-
-    private func subtitle(_ m: Memo) -> String {
-        let date = Date(timeIntervalSince1970: m.updated / 1000)
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ja_JP")
-        f.dateFormat = "M/d HH:mm"
-        let text = m.body.replacingOccurrences(of: "\n", with: " ")
-        return f.string(from: date) + "  " + (text.isEmpty ? (m.drawing == nil ? "" : "✍️ 手書き") : text)
     }
 }

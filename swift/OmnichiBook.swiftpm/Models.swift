@@ -6,7 +6,7 @@ enum DateUtil {
     static let cal: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.locale = Locale(identifier: "ja_JP")
-        c.firstWeekday = 2 // 月曜始まり
+        c.firstWeekday = 1 // 日曜始まり
         return c
     }()
 
@@ -39,11 +39,16 @@ enum DateUtil {
     static func addDays(_ d: Date, _ n: Int) -> Date { cal.date(byAdding: .day, value: n, to: d) ?? d }
     static func addMonths(_ d: Date, _ n: Int) -> Date { cal.date(byAdding: .month, value: n, to: d) ?? d }
 
-    /// その週の月曜日
+    /// その週の日曜日
     static func weekStart(_ d: Date) -> Date {
         let wd = cal.component(.weekday, from: d) // 日=1, 月=2 ...
-        let back = (wd + 5) % 7
-        return cal.startOfDay(for: addDays(d, -back))
+        return cal.startOfDay(for: addDays(d, -(wd - 1)))
+    }
+
+    /// その月の1日
+    static func firstOfMonth(_ d: Date) -> Date {
+        let c = cal.dateComponents([.year, .month], from: d)
+        return cal.date(from: c) ?? cal.startOfDay(for: d)
     }
 
     static func toMin(_ t: String) -> Int {
@@ -358,7 +363,21 @@ final class Store: ObservableObject {
 
     func deleteMemo(_ id: String) { data.memos.removeAll { $0.id == id } }
 
-    // リスト
+    // カテゴリ（リスト）
+    func addList(_ name: String) {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty, !data.lists.contains(n) else { return }
+        data.lists.append(n)
+    }
+
+    func renameList(_ old: String, to new: String) {
+        let n = new.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty, n != old, !data.lists.contains(n),
+              let i = data.lists.firstIndex(of: old) else { return }
+        data.lists[i] = n
+        for k in data.tasks.indices where data.tasks[k].list == old { data.tasks[k].list = n }
+    }
+
     func deleteList(_ name: String) {
         data.lists.removeAll { $0 == name }
         for i in data.tasks.indices where data.tasks[i].list == name { data.tasks[i].list = "" }
@@ -478,7 +497,7 @@ enum PaneKind: String, CaseIterable, Identifiable {
     }
 }
 
-enum CalMode: String { case week, month }
+enum CalMode: String { case day, week, month }
 
 enum TaskFilter: String, CaseIterable, Identifiable {
     case all, today, unscheduled
@@ -521,6 +540,7 @@ final class UIState: ObservableObject {
     @Published var taskFilter: TaskFilter = .all
     @Published var showDone = false
     @Published var memoID: String? = nil
+    @Published var memoOpen = false
     @Published var sheet: SheetKind? = nil
     @Published var scrollTarget: Int? = nil
     @Published var flashID: String? = nil
@@ -556,5 +576,81 @@ final class UIState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
             if self?.flashID == "task:" + t.id { self?.flashID = nil }
         }
+    }
+}
+
+// MARK: - 日本の祝日
+
+enum Holidays {
+    private static var cache: [Int: [String: String]] = [:]
+
+    static func name(_ d: Date) -> String? {
+        let y = DateUtil.year(d)
+        if cache[y] == nil { cache[y] = build(y) }
+        return cache[y]?[DateUtil.ymd(d)]
+    }
+
+    static func isRedDay(_ d: Date) -> Bool { DateUtil.isSunday(d) || name(d) != nil }
+
+    private static func build(_ y: Int) -> [String: String] {
+        var base: [String: String] = [:]
+        func key(_ m: Int, _ d: Int) -> String { String(format: "%04d-%02d-%02d", y, m, d) }
+        func nthMonday(_ m: Int, _ n: Int) -> Int {
+            guard let first = DateUtil.cal.date(from: DateComponents(year: y, month: m, day: 1)) else { return 1 }
+            let wd = DateUtil.cal.component(.weekday, from: first) // 日=1
+            return 1 + (9 - wd) % 7 + 7 * (n - 1)
+        }
+        let k = Double(y - 1980)
+        let leap = Double((y - 1980) / 4)
+        let shunbun = Int(floor(20.8431 + 0.242194 * k - leap))
+        let shubun = Int(floor(23.2488 + 0.242194 * k - leap))
+
+        base[key(1, 1)] = "元日"
+        base[key(1, nthMonday(1, 2))] = "成人の日"
+        base[key(2, 11)] = "建国記念の日"
+        if y >= 2020 { base[key(2, 23)] = "天皇誕生日" }
+        base[key(3, shunbun)] = "春分の日"
+        base[key(4, 29)] = "昭和の日"
+        base[key(5, 3)] = "憲法記念日"
+        base[key(5, 4)] = "みどりの日"
+        base[key(5, 5)] = "こどもの日"
+        switch y {
+        case 2020:
+            base[key(7, 23)] = "海の日"; base[key(7, 24)] = "スポーツの日"; base[key(8, 10)] = "山の日"
+        case 2021:
+            base[key(7, 22)] = "海の日"; base[key(7, 23)] = "スポーツの日"; base[key(8, 8)] = "山の日"
+        default:
+            base[key(7, nthMonday(7, 3))] = "海の日"
+            base[key(8, 11)] = "山の日"
+            base[key(10, nthMonday(10, 2))] = y >= 2020 ? "スポーツの日" : "体育の日"
+        }
+        base[key(9, nthMonday(9, 3))] = "敬老の日"
+        base[key(9, shubun)] = "秋分の日"
+        base[key(11, 3)] = "文化の日"
+        base[key(11, 23)] = "勤労感謝の日"
+
+        // 振替休日・国民の休日
+        var result = base
+        guard let jan1 = DateUtil.cal.date(from: DateComponents(year: y, month: 1, day: 1)) else { return result }
+        for i in 0..<366 {
+            let d = DateUtil.addDays(jan1, i)
+            if DateUtil.year(d) != y { break }
+            let dk = DateUtil.ymd(d)
+            if base[dk] != nil { continue }
+            var p = DateUtil.addDays(d, -1)
+            var substitute = false
+            while base[DateUtil.ymd(p)] != nil {
+                if DateUtil.isSunday(p) { substitute = true; break }
+                p = DateUtil.addDays(p, -1)
+            }
+            if substitute && !DateUtil.isSunday(d) {
+                result[dk] = "振替休日"
+            } else if !DateUtil.isSunday(d),
+                      base[DateUtil.ymd(DateUtil.addDays(d, -1))] != nil,
+                      base[DateUtil.ymd(DateUtil.addDays(d, 1))] != nil {
+                result[dk] = "国民の休日"
+            }
+        }
+        return result
     }
 }

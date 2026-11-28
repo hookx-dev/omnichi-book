@@ -6,6 +6,10 @@ struct TasksPane: View {
     @Binding var kind: PaneKind
     @State private var query = ""
     @State private var newTitles: [String: String] = [:]
+    @State private var showNameAlert = false
+    @State private var renameTarget: String? = nil
+    @State private var nameText = ""
+    @State private var deleteTarget: String? = nil
 
     private var openTasks: [TaskItem] {
         let t = DateUtil.today()
@@ -86,6 +90,23 @@ struct TasksPane: View {
                                 Text("\(items.count)").font(.caption).foregroundStyle(Color.secondary)
                             }
                             Spacer()
+                            if !listName.isEmpty {
+                                Menu {
+                                    Button {
+                                        renameTarget = listName
+                                        nameText = listName
+                                        showNameAlert = true
+                                    } label: { Label("名前を変更", systemImage: "pencil") }
+                                    Button(role: .destructive) {
+                                        deleteTarget = listName
+                                    } label: { Label("カテゴリを削除", systemImage: "trash") }
+                                } label: {
+                                    Image(systemName: "ellipsis")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(Color.secondary)
+                                        .frame(width: 32, height: 24)
+                                }
+                            }
                         }
                         .contentShape(Rectangle())
                         .dropDestination(for: String.self) { payload, _ in
@@ -93,6 +114,16 @@ struct TasksPane: View {
                             store.moveTask(first, toList: listName)
                             return true
                         }
+                    }
+                }
+
+                Section {
+                    Button {
+                        renameTarget = nil
+                        nameText = ""
+                        showNameAlert = true
+                    } label: {
+                        Label("カテゴリを追加", systemImage: "folder.badge.plus")
                     }
                 }
 
@@ -110,6 +141,27 @@ struct TasksPane: View {
                 }
             }
             .listStyle(.plain)
+            .alert(renameTarget == nil ? "カテゴリを追加" : "カテゴリ名を変更", isPresented: $showNameAlert) {
+                TextField("カテゴリ名", text: $nameText)
+                Button("キャンセル", role: .cancel) {}
+                Button("保存") {
+                    if let old = renameTarget {
+                        store.renameList(old, to: nameText)
+                    } else {
+                        store.addList(nameText)
+                    }
+                }
+            }
+            .confirmationDialog(
+                "カテゴリ「\(deleteTarget ?? "")」を削除しますか？",
+                isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("削除（中のタスクは未分類へ）", role: .destructive) {
+                    if let t = deleteTarget { store.deleteList(t) }
+                    deleteTarget = nil
+                }
+            }
 
             HStack(spacing: 10) {
                 Text("タスクを長押ししてカレンダーへドラッグ")

@@ -50,7 +50,7 @@ struct EventEditor: View {
                 }
                 Section {
                     if asTask {
-                        Picker("リスト", selection: $taskList) {
+                        Picker("カテゴリ", selection: $taskList) {
                             Text("未分類").tag("")
                             ForEach(store.data.lists, id: \.self) { Text($0).tag($0) }
                         }
@@ -134,7 +134,7 @@ struct TaskEditor: View {
             Form {
                 Section {
                     TextField("やること", text: $task.title)
-                    Picker("リスト", selection: $task.list) {
+                    Picker("カテゴリ", selection: $task.list) {
                         Text("未分類").tag("")
                         ForEach(store.data.lists, id: \.self) { Text($0).tag($0) }
                     }
@@ -257,13 +257,13 @@ struct SettingsView: View {
                         store.data.lists.move(fromOffsets: from, toOffset: to)
                     }
                     HStack {
-                        TextField("新しいリスト名", text: $newList)
+                        TextField("新しいカテゴリ名", text: $newList)
                             .onSubmit(addList)
                         Button("追加", action: addList)
                             .disabled(newList.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                 } header: {
-                    Text("タスクのリスト")
+                    Text("タスクのカテゴリ")
                 } footer: {
                     Text("左にスワイプで削除（中のタスクは「未分類」へ）。右上の「編集」で並べ替えできます。")
                 }

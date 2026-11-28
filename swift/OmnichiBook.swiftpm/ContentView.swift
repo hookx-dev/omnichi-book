@@ -4,6 +4,7 @@ struct ContentView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var ui: UIState
     @Environment(\.scenePhase) private var scenePhase
+    @State private var dragStartRatio: CGFloat? = nil
 
     var body: some View {
         GeometryReader { geo in
@@ -14,7 +15,7 @@ struct ContentView: View {
                 } else {
                     HStack(spacing: 0) {
                         PaneContainer(kind: $ui.left)
-                            .frame(width: max(220, (geo.size.width - 16) * ui.ratio))
+                            .frame(width: max(220, (geo.size.width - 22) * ui.ratio))
                         divider(totalWidth: geo.size.width, originX: geo.frame(in: .global).minX)
                         PaneContainer(kind: $ui.right)
                     }
@@ -40,34 +41,32 @@ struct ContentView: View {
         }
     }
 
-    /// 左右の境目（ドラッグで幅を変える・⇄で入れ替え）
+    /// 左右の境目（タップで入れ替え・左右にスライドで幅を変える）
     private func divider(totalWidth: CGFloat, originX: CGFloat) -> some View {
         ZStack {
             Color(.systemGroupedBackground)
-            Capsule().fill(Color.gray.opacity(0.35)).frame(width: 4, height: 44)
-            VStack {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { ui.swapPanes() }
-                } label: {
-                    Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .frame(width: 26, height: 26)
-                        .background(Circle().fill(Color(.secondarySystemGroupedBackground)))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.secondary)
-                .padding(.top, 10)
-                Spacer()
+            VStack(spacing: 8) {
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Color.secondary)
+                Capsule().fill(Color.gray.opacity(dragStartRatio == nil ? 0.35 : 0.7))
+                    .frame(width: 5, height: 56)
             }
         }
-        .frame(width: 16)
+        .frame(width: 22)
         .contentShape(Rectangle())
-        .gesture(
-            DragGesture(coordinateSpace: .global)
+        .onTapGesture {
+            withAnimation(.easeInOut(duration: 0.2)) { ui.swapPanes() }
+        }
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 4)
                 .onChanged { v in
-                    let r = (v.location.x - originX) / max(totalWidth, 1)
-                    ui.ratio = min(0.78, max(0.25, r))
+                    if dragStartRatio == nil { dragStartRatio = ui.ratio }
+                    let base = dragStartRatio ?? ui.ratio
+                    let r = base + v.translation.width / max(totalWidth - 22, 1)
+                    ui.ratio = min(0.8, max(0.22, r))
                 }
+                .onEnded { _ in dragStartRatio = nil }
         )
     }
 }
