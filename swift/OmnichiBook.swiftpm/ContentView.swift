@@ -30,6 +30,8 @@ struct ContentView: View {
             .onAppear { ui.isNarrow = narrow }
             .onChange(of: narrow) { _, newValue in ui.isNarrow = newValue }
         }
+        // キーボードが出ても画面全体を組み直さない（組み直しでキーボードが消えるのを防ぐ）
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .background(Color(.systemGroupedBackground))
         .environment(\.locale, Locale(identifier: "ja_JP"))
         .sheet(item: $ui.sheet) { sheet in
