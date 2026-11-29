@@ -136,6 +136,7 @@ struct MemoEditor: View {
             HStack(spacing: 14) {
                 TextField("タイトル", text: memo.title)
                     .font(.system(size: 22, weight: .light))
+                AssistButtons(text: memo.title)
 
                 // ペン（ツールパレットを出す）
                 Button { showTools.toggle() } label: { Image(systemName: showTools ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle") }
@@ -200,6 +201,13 @@ struct MemoEditor: View {
                     TextEditor(text: memo.body)
                         .scrollContentBackground(.hidden)
                         .padding(.horizontal, 13)
+                        .padding(.trailing, 80)
+                    HStack {
+                        Spacer()
+                        AssistButtons(text: memo.body)
+                            .padding(.trailing, 12)
+                            .padding(.top, 4)
+                    }
                 }
                 .frame(height: 120)
                 Divider()

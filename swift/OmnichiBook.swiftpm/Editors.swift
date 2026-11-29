@@ -58,7 +58,10 @@ struct EventEditor: View {
                     .pickerStyle(.segmented)
                 }
                 Section {
-                    TextField("タイトル", text: $ev.title)
+                    HStack {
+                        TextField("タイトル", text: $ev.title)
+                        AssistButtons(text: $ev.title)
+                    }
                     Picker("種類", selection: kindBinding) {
                         Text("時間指定").tag(0)
                         Text("終日").tag(1)
@@ -92,8 +95,11 @@ struct EventEditor: View {
                             }
                         }
                     }
-                    TextField("メモ", text: $ev.note, axis: .vertical)
-                        .lineLimit(2...6)
+                    HStack(alignment: .top) {
+                        TextField("メモ", text: $ev.note, axis: .vertical)
+                            .lineLimit(2...6)
+                        AssistButtons(text: $ev.note)
+                    }
                 }
                 if !isNew {
                     Section {
@@ -161,7 +167,10 @@ struct TaskEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("やること", text: $task.title)
+                    HStack {
+                        TextField("やること", text: $task.title)
+                        AssistButtons(text: $task.title)
+                    }
                     Picker("カテゴリ", selection: $task.list) {
                         Text("未分類").tag("")
                         ForEach(store.data.lists, id: \.self) { Text($0).tag($0) }
@@ -195,8 +204,11 @@ struct TaskEditor: View {
                     }
                 }
                 Section {
-                    TextField("メモ", text: $task.note, axis: .vertical)
-                        .lineLimit(2...6)
+                    HStack(alignment: .top) {
+                        TextField("メモ", text: $task.note, axis: .vertical)
+                            .lineLimit(2...6)
+                        AssistButtons(text: $task.note)
+                    }
                 }
                 if !isNew {
                     Section {
@@ -287,6 +299,7 @@ struct SettingsView: View {
                     HStack {
                         TextField("新しいカテゴリ名", text: $newList)
                             .onSubmit(addList)
+                        AssistButtons(text: $newList)
                         Button("追加", action: addList)
                             .disabled(newList.trimmingCharacters(in: .whitespaces).isEmpty)
                     }

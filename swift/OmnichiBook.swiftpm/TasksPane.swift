@@ -75,12 +75,19 @@ struct TasksPane: View {
                         }
                         HStack {
                             Image(systemName: "plus").foregroundStyle(Color.secondary)
-                            TextField("タスクを追加", text: Binding(
+                            let titleBinding = Binding(
                                 get: { newTitles[listName] ?? "" },
                                 set: { newTitles[listName] = $0 }
-                            ))
-                            .submitLabel(.done)
-                            .onSubmit { addTask(to: listName) }
+                            )
+                            TextField("タスクを追加", text: titleBinding)
+                                .submitLabel(.done)
+                                .onSubmit { addTask(to: listName) }
+                            AssistButtons(text: titleBinding)
+                            if !(newTitles[listName] ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
+                                Button("追加") { addTask(to: listName) }
+                                    .buttonStyle(.borderless)
+                                    .font(.system(size: 14, weight: .semibold))
+                            }
                         }
                     } header: {
                         HStack {
